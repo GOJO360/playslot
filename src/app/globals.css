@@ -1,0 +1,205 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+:focus-visible {
+  outline: 3px solid #2372c6;
+  outline-offset: 4px;
+}
+
+.shell {
+  width: min(91%, 1320px);
+}
+
+header {
+  height: clamp(76px, 7vw, 100px);
+}
+
+.brand {
+  font-size: clamp(24px, 2.25vw, 34px);
+  letter-spacing: -0.065em;
+  gap: 0.12em;
+}
+
+.brand svg {
+  width: 1.35em;
+}
+
+.guide-link {
+  padding: 0.7em 1.25em;
+  font-size: 15px;
+  letter-spacing: -0.02em;
+}
+
+.hero {
+  border-radius: clamp(22px, 2.2vw, 34px);
+  padding: clamp(40px, 4.1vw, 60px) 5.3%;
+}
+
+.hero-photo {
+  background:
+    linear-gradient(90deg, #101b2d 30%, rgb(16 27 45 / 88%) 37%, transparent 54%),
+    url("/padel.webp") right center / auto 100% no-repeat;
+}
+
+.eyebrow {
+  font-size: clamp(11px, 0.94vw, 14px);
+  letter-spacing: 0.17em;
+}
+
+.stripes {
+  display: inline-block;
+  width: 6px;
+  height: 18px;
+  margin: 0 11px;
+  transform: skew(-23deg);
+  background: currentColor;
+  box-shadow: -9px 0 currentColor, 9px 0 currentColor;
+}
+
+.eyebrow .stripes {
+  height: 1.05em;
+  width: 4px;
+  margin: 0 7px;
+  box-shadow: -6px 0 currentColor, 6px 0 currentColor;
+}
+
+h1 {
+  font-size: clamp(52px, 6.25vw, 91px);
+  line-height: 0.97;
+  letter-spacing: -0.064em;
+  margin: 0.27em 0;
+}
+
+.intro {
+  max-width: min(42%, 405px);
+  font-size: clamp(16px, 1.36vw, 20px);
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+  color: #dce3ee;
+}
+
+.example-button {
+  margin-top: clamp(24px, 2.25vw, 32px);
+  padding: 0.95em 1.55em;
+  font-size: clamp(15px, 1.2vw, 18px);
+  letter-spacing: -0.02em;
+}
+
+.guide {
+  padding-block: clamp(36px, 3.6vw, 54px) 64px;
+}
+
+.guide h2 {
+  font-size: clamp(30px, 3vw, 44px);
+  line-height: 1.15;
+  letter-spacing: -0.055em;
+  margin-bottom: 0.65em;
+}
+
+.guide .stripes {
+  height: 0.67em;
+}
+
+.step {
+  padding: clamp(20px, 2vw, 30px);
+}
+
+.step-icon {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 22px;
+}
+
+.step-number {
+  top: 0.65em;
+  right: 0.85em;
+  color: #d8dee8;
+  font-size: clamp(32px, 2.75vw, 40px);
+  letter-spacing: -0.05em;
+  font-style: italic;
+}
+
+.step h3 {
+  font-size: clamp(20px, 1.7vw, 25px);
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+}
+
+.step p {
+  line-height: 1.55;
+}
+
+@media (min-width: 768px) and (max-width: 1080px) {
+  .hero-photo {
+    background-size: cover, auto 100%;
+    background-position: center, left 25vw center;
+    background-image:
+      linear-gradient(90deg, #101b2d 29%, rgb(16 27 45 / 88%) 36%, transparent 52%),
+      url("/padel.webp");
+  }
+}
+
+@media (max-width: 767px) {
+  .shell {
+    width: min(92%, 520px);
+  }
+
+  header {
+    height: 72px;
+  }
+
+  .guide-link {
+    padding: 0.75em 1em;
+    font-size: 13px;
+  }
+
+  .hero {
+    padding: 30px 7% min(58vw, 330px);
+  }
+
+  .hero-photo {
+    background:
+      linear-gradient(to top, transparent 0 min(43vw, 244px), #101b2d min(64vw, 365px)),
+      url("/padel.webp") center bottom / 104% auto no-repeat;
+  }
+
+  h1 {
+    font-size: min(13.25vw, 72px);
+    margin: 0.36em 0;
+  }
+
+  .intro {
+    max-width: 24em;
+    font-size: 16px;
+  }
+
+  .example-button {
+    padding: 0.8em 1.3em;
+    margin-top: 20px;
+  }
+
+  .step {
+    padding: 20px 18px 20px 78px;
+  }
+
+  .step-icon {
+    position: absolute;
+    left: 17px;
+    top: 18px;
+    width: 44px;
+    height: 44px;
+  }
+
+  .step-number {
+    display: none;
+  }
+
+  .step p {
+    font-size: 15px;
+  }
+}
