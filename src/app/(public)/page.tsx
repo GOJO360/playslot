@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Example from "./example";
 
 const steps = [
@@ -29,12 +30,15 @@ export default function Home() {
           </svg>
           PlaySlot
         </a>
-        <a className="guide-link inline-flex items-center gap-2 rounded-full border border-navy/20 font-semibold hover:border-navy" href="#how-it-works">
-          How it works
-          <svg width="17" height="17" viewBox="0 0 20 20" stroke="currentColor" strokeWidth="1.8" fill="none" aria-hidden="true">
-            <path d="M10 2v15m-6-6 6 6 6-6" />
-          </svg>
-        </a>
+        <nav className="flex items-center gap-3 sm:gap-6">
+          <Link href="/account" prefetch={false} className="py-3 text-[13px] font-semibold hover:underline sm:text-[15px]">Account</Link>
+          <a className="guide-link inline-flex items-center gap-2 rounded-full border border-navy/20 font-semibold hover:border-navy" href="#how-it-works">
+            How it works
+            <svg width="17" height="17" viewBox="0 0 20 20" stroke="currentColor" strokeWidth="1.8" fill="none" aria-hidden="true">
+              <path d="M10 2v15m-6-6 6 6 6-6" />
+            </svg>
+          </a>
+        </nav>
       </header>
       <main>
         <section id="home" className="hero relative isolate overflow-hidden bg-navy text-white" aria-labelledby="headline">
