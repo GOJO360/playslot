@@ -1,6 +1,6 @@
 # PlaySlot
 
-Part 3B adds email and password sign-in to the PlaySlot homepage. Open **Account** to get started. The homepage example still uses sample data.
+Part 4A adds a venue calendar and public availability. Use **Open slots** on the homepage to browse or **Account** to sign in. The homepage example still uses sample data.
 
 ## Local setup
 
@@ -12,7 +12,7 @@ supabase start
 supabase status
 ```
 
-A fresh local stack applies [the migration](supabase/migrations/20261214000100_account_access.sql). For an existing local development stack, run `supabase migration up` to apply pending migrations. With this CLI version, the default target is local. Restart the local stack after changing Auth configuration or templates. Avoid resetting an existing database.
+A fresh local stack applies [accounts and access](supabase/migrations/20261214000100_account_access.sql) followed by [courts and calendar](supabase/migrations/20261215000100_court_calendar.sql). On an existing Part 3B stack, run `supabase migration up` from this folder with CLI v3.6.0 (local by default). This adds the calendar without resetting existing users or assignments. Restart the local stack after changing Auth configuration or templates. Avoid resetting an existing database.
 
 1. Copy `.env.example` to `.env.local` if the latter is missing. Keep real values out of Git.
 2. Set `NEXT_PUBLIC_SUPABASE_URL` to the local API root (normally `http://127.0.0.1:54321`) and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to the local publishable key from `supabase status`. Keep admin keys out of the app. Leave AI settings blank.
@@ -26,6 +26,17 @@ A fresh local stack applies [the migration](supabase/migrations/20261214000100_a
 
 Protected pages verify the Supabase user on the server. The proxy refreshes the HttpOnly session cookies. Row-level policies restrict reads to the caller's profile, memberships and assigned venues. Only an operator can change assignments. Removing a membership takes effect on the next request.
 
+## Publish and browse slots
+
+1. Sign in as the assigned manager. Open **View my venues**, then **Open calendar** for Demo Padel Club. Create a court and enter its sport and price in whole PKR per 30 minutes. Select **Edit court** to change these details. Open slots display the current price.
+2. Choose a future date in the day strip or use the date field and **View**. Select 18:00 through 20:00 and **Publish slots**. This creates four consecutive blocks. The end is exclusive. To cross midnight, publish through 24:00 and continue on the next date.
+3. Open [Find an open slot](http://localhost:3000/find) in a second browser as a player or signed-out visitor. Choose the same date. Block 18:00 in the manager window and refresh the player view. Three slots should remain. Publish the same range again and check that 18:00 stays blocked. **Reopen** it to restore all four.
+4. Check [My venues](http://localhost:3000/manager) as an ordinary player. The account page should show an access notice. The manager should see no calendar for Demo Sports Hall.
+
+All times use `Asia/Karachi`. PostgreSQL converts local boundaries to UTC instants in `timestamptz` and derives the local calendar date. A slot row means published. The unique court/start key and insert-on-conflict rule keep existing blocks intact, including overlapping or simultaneous submissions. Only assigned managers can read or change the underlying calendar.
+
+The public page and `GET /api/availability?date=YYYY-MM-DD` share an anonymous read. The database returns only upcoming, unblocked slots for that Karachi day, with the venue name, area, court name, sport, price and time range. Omitting the date defaults to today. Private venue tables and memberships keep the Part 3B policies.
+
 ## Verification
 
 - Signed out, open both [Account](http://localhost:3000/account) and [My venues](http://localhost:3000/manager). Each should lead to sign-in.
@@ -36,6 +47,8 @@ Protected pages verify the Supabase user on the server. The proxy refreshes the 
 ```sh
 node --env-file=.env.local --test tests/access.test.mjs
 ```
+
+After assigning the test manager, run [the calendar SQL tests](tests/integration/calendar.sql) as one script in the local Studio SQL Editor. The script switches to the manager, player and anonymous database roles and rolls its temporary data back. It checks Karachi midnight, price edits, duplicate and overlapping ranges, manual blocks, reopening, private reads and forbidden writes at a second venue. A failed assertion raises a SQL error.
 
 Stop the Next.js development server before the production build. Keep local Supabase running during authentication checks.
 

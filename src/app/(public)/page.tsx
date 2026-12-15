@@ -53,7 +53,12 @@ export default function Home() {
           <p className="intro text-ice">
             Find indoor courts that fit everyone’s schedule and request a slot for your team.
           </p>
-          <Example />
+          <div className="flex flex-wrap items-baseline gap-x-5 gap-y-2">
+            <Example />
+            <Link href="/find" prefetch={false} className="text-sm font-bold underline underline-offset-4">
+              Open slots
+            </Link>
+          </div>
         </section>
         <section id="how-it-works" className="guide" aria-labelledby="guide-heading">
           <h2 id="guide-heading" className="flex items-center gap-4 font-bold">

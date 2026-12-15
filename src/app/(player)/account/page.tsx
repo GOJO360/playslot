@@ -39,6 +39,9 @@ export default async function AccountPage({ searchParams }: {
           </dd>
         </div>
       </dl>
+      <Link href="/find" prefetch={false} className="block text-center font-bold underline underline-offset-4">
+        Browse open slots
+      </Link>
       {manager && (
         <Link className="block rounded-full bg-lime p-3 text-center font-bold" href="/manager" prefetch={false}>
           View my venues
