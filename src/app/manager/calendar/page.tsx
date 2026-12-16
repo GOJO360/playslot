@@ -9,6 +9,7 @@ import { clock, price, timeOptions, today, validDay } from "../../../lib/availab
 export const metadata = { title: "Venue calendar | PlaySlot" };
 
 const messages = new Map([
+  ["unavailable", "This slot is no longer editable. Check the updated calendar."],
   ["saved", "Court saved."], ["blocked", "Slot blocked. Players can no longer see it."],
   ["reopened", "Slot reopened."], ["published", "New slots published. Existing blocks were kept."],
   ["unchanged", "Already published. No slots changed."],
@@ -32,17 +33,18 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
   const court = params.court ? courts.find(c => c.id === params.court) : courts[0];
   if (params.court && !court) redirect("/manager?denied=1");
   const notice = messages.get(params.notice ?? "");
-  const problem = ["invalid", "duplicate", "range", "failed"].includes(params.notice ?? "");
+  const problem = ["invalid", "duplicate", "range", "failed", "unavailable"].includes(params.notice ?? "");
   const scope = { venue: venue.id, date, court: court?.id };
 
   let slots: Block[] = [];
   if (court) {
     const result = await supabase.from("court_slots")
-      .select("starts_at, ends_at, blocked").eq("court_id", court.id)
+      .select("starts_at, ends_at, blocked, booking_id").eq("court_id", court.id)
       .eq("play_date", date).order("starts_at");
     if (result.error) throw new Error("Could not load the calendar.");
     slots = result.data;
   }
+  const reserved = slots.filter(s => s.booking_id).length;
   const blocked = slots.filter(s => s.blocked).length;
 
   return (
@@ -54,7 +56,11 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
       </p>}
       <div className="grid items-start gap-5 md:grid-cols-[minmax(260px,0.85fr)_minmax(0,1.5fr)]">
         <aside className={panel}>
-          <h2 className="text-xl font-bold tracking-tight">Courts</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-xl font-bold tracking-tight">Courts</h2>
+            <Link className="text-sm font-bold underline underline-offset-4" prefetch={false}
+              href={"/manager/requests?venue=" + venue.id}>Requests</Link>
+          </div>
           <nav aria-label="Choose a court" className="my-4 space-y-2">
             {courts.map(c => (
               <Link key={c.id} href={calendarUrl(venue.id, date, c.id)} prefetch={false}
@@ -98,7 +104,7 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
             <section className={panel}>
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-xl font-bold tracking-tight">Published slots</h2>
-                <span className="text-sm text-slate-600">{slots.length - blocked} open · {blocked} blocked</span>
+                <span className="text-sm text-slate-600">{slots.length - blocked - reserved} open · {reserved} reserved · {blocked} blocked</span>
               </div>
               {!slots.length && <p className="text-sm text-slate-600">No slots published for this day.</p>}
               <ul className="divide-y">
@@ -106,18 +112,18 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
                   <li key={s.starts_at} className="flex items-center justify-between gap-2 py-3">
                     <div className="font-bold tabular-nums">
                       {clock(s.starts_at)} – {clock(s.ends_at)}
-                      <span className={"mt-1 block text-xs " + (s.blocked ? "text-amber-800" : "text-emerald-800")}>
-                        {s.blocked ? "Blocked" : "Open"}
+                      <span className={"mt-1 block text-xs " + (s.booking_id ? "text-blue-800" : s.blocked ? "text-amber-800" : "text-emerald-800")}>
+                        {s.booking_id ? "Reserved" : s.blocked ? "Blocked" : "Open"}
                       </span>
                     </div>
-                    <form action={setBlocked}>
+                    {!s.booking_id && <form action={setBlocked}>
                       <Scope {...scope} />
                       <input type="hidden" name="start" value={s.starts_at} />
                       <button name="intent" value={s.blocked ? "reopen" : "block"}
                         className="min-h-11 rounded-full border border-navy/20 px-4 text-sm font-bold hover:bg-ice">
                         {s.blocked ? "Reopen" : "Block"}
                       </button>
-                    </form>
+                    </form>}
                   </li>
                 ))}
               </ul>

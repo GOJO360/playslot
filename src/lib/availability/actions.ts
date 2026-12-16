@@ -75,7 +75,8 @@ export async function setBlocked(form: FormData) {
   }
   const { error } = await supabase.from("court_slots")
     .update({ blocked: intent === "block" })
+    .is("booking_id", null)
     .eq("court_id", court).eq("play_date", date).eq("starts_at", start)
     .select("starts_at").single();
-  finish(error ? "failed" : intent === "block" ? "blocked" : "reopened");
+  finish(error ? "unavailable" : intent === "block" ? "blocked" : "reopened");
 }

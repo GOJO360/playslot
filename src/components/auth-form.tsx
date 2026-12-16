@@ -41,6 +41,7 @@ export default async function AuthForm({ mode, searchParams }: AuthPageProps & {
   const form = forms[mode];
   const login = mode === "login";
   const manager = login && next === "manager";
+  const suffix = next ? "?next=" + encodeURIComponent(next) : "";
   const configured = Boolean(supabaseConfig());
 
   return (
@@ -51,7 +52,7 @@ export default async function AuthForm({ mode, searchParams }: AuthPageProps & {
         <form action={form.action} className="space-y-5">
           {error && <p role="alert" className="text-sm text-red-800">{form.error}</p>}
           {login && signedOut === "1" && <p role="status">You’re signed out.</p>}
-          {manager && <input type="hidden" name="next" value="manager" />}
+          {next && <input type="hidden" name="next" value={next} />}
           <label className="block font-semibold">
             Email
             <input className={field} name="email" type="email" autoComplete="email" required />
@@ -78,10 +79,10 @@ export default async function AuthForm({ mode, searchParams }: AuthPageProps & {
       <div className="space-y-3 text-center text-sm">
         {login ? (
           <>
-            <p>New to PlaySlot? <Link className={link} href="/register">Create account</Link></p>
-            <p><Link className={link} href="/auth/confirm">I have a confirmation code</Link></p>
+            <p>New to PlaySlot? <Link className={link} href={"/register" + suffix}>Create account</Link></p>
+            <p><Link className={link} href={"/auth/confirm" + suffix}>I have a confirmation code</Link></p>
           </>
-        ) : <Link className={link} href="/login">Back to sign in</Link>}
+        ) : <Link className={link} href={"/login" + suffix}>Back to sign in</Link>}
       </div>
     </AuthFrame>
   );

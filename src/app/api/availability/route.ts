@@ -11,5 +11,9 @@ export async function GET(request: Request) {
   if (!slots) {
     return Response.json({ error: "Availability is unavailable." }, { status: 503, headers });
   }
-  return Response.json({ date: day, slots }, { headers });
+  // Keep the Part 4A HTTP contract. The review UI gets its opaque start
+  // references and duration choices directly from the availability service.
+  const publicSlots = slots.map(({ venue_name, area, court_name, sport, price_pkr, starts_at, ends_at }) =>
+    ({ venue_name, area, court_name, sport, price_pkr, starts_at, ends_at }));
+  return Response.json({ date: day, slots: publicSlots }, { headers });
 }

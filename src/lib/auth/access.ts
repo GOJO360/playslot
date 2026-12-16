@@ -1,8 +1,9 @@
 import { redirect } from "next/navigation";
 import { serverClient } from "../supabase/server";
 
-export async function requireAccount(destination: "account" | "manager") {
-  const login = destination === "manager" ? "/login?next=manager" : "/login";
+export async function requireAccount(destination: "account" | "manager", returnTo?: string) {
+  const next = destination === "manager" ? "manager" : returnTo;
+  const login = next ? "/login?next=" + encodeURIComponent(next) : "/login";
   const supabase = await serverClient();
   if (!supabase) redirect(login);
 

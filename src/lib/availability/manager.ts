@@ -9,7 +9,7 @@ export async function assignedVenue(id: string) {
 }
 
 export type Court = { id: string; name: string; sport: string; price_pkr: number };
-export type Block = { starts_at: string; ends_at: string; blocked: boolean };
+export type Block = { starts_at: string; ends_at: string; blocked: boolean; booking_id: string | null };
 
 export function calendarUrl(venue: string, date: string, court?: string, notice?: string) {
   const params = new URLSearchParams({ venue, date });

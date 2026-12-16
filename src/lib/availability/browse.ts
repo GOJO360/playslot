@@ -2,6 +2,8 @@ import { createClient } from "@supabase/supabase-js";
 import { supabaseConfig } from "../supabase/config";
 
 export type OpenSlot = {
+  slot_ref: string;
+  max_minutes: number;
   venue_name: string;
   area: string;
   court_name: string;
@@ -18,6 +20,6 @@ export async function openSlots(day: string): Promise<OpenSlot[] | null> {
   const db = createClient(config.url, config.key, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
-  const { data, error } = await db.rpc("open_slots", { p_date: day });
+  const { data, error } = await db.rpc("booking_options", { p_date: day });
   return error ? null : data;
 }

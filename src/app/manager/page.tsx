@@ -19,6 +19,10 @@ export default async function ManagerPage({ searchParams }: {
           <li key={venue.id} className="rounded-xl bg-ice p-4">
             <h2 className="break-words text-xl font-bold">{venue.name}</h2>
             <p className="break-words text-slate-600">{venue.area}</p>
+            <Link href={"/manager/requests?venue=" + venue.id} prefetch={false}
+              className="mr-2 mt-4 inline-block rounded-full bg-navy px-5 py-3 text-sm font-bold text-white">
+              Requests
+            </Link>
             <Link href={"/manager/calendar?venue=" + venue.id} prefetch={false}
               className="mt-4 inline-block rounded-full bg-lime px-5 py-3 text-sm font-bold">
               Open calendar

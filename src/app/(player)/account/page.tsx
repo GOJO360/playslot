@@ -39,6 +39,9 @@ export default async function AccountPage({ searchParams }: {
           </dd>
         </div>
       </dl>
+      <Link href="/bookings" prefetch={false} className="block rounded-full bg-navy p-3 text-center font-bold text-white">
+        My bookings
+      </Link>
       <Link href="/find" prefetch={false} className="block text-center font-bold underline underline-offset-4">
         Browse open slots
       </Link>
