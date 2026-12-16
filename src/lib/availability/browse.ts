@@ -13,13 +13,15 @@ export type OpenSlot = {
   ends_at: string;
 };
 
-export async function openSlots(day: string): Promise<OpenSlot[] | null> {
+export async function openSlots(day: string, signal?: AbortSignal): Promise<OpenSlot[] | null> {
   const config = supabaseConfig();
   if (!config) return null;
   // Browsing always runs as anon, even when the visitor manages a venue.
   const db = createClient(config.url, config.key, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
-  const { data, error } = await db.rpc("booking_options", { p_date: day });
+  const options = db.rpc("booking_options", { p_date: day });
+  if (signal) options.abortSignal(signal);
+  const { data, error } = await options;
   return error ? null : data;
 }

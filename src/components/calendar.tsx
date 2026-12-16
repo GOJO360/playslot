@@ -31,7 +31,17 @@ export function CalendarHeader({ date, venue, court, title }: DayProps & { title
             <Link className="hover:underline" href="/manager">My venues</Link>
             <Link className="hover:underline" prefetch={false} href={findUrl(date)}>Player view</Link>
           </div>
-        ) : <Link href="/account" prefetch={false} className="hover:underline">Account</Link>}
+        ) : (
+          <div className="flex items-center gap-3 sm:gap-5">
+            <Link href="/ask" prefetch={false} className="inline-flex items-center gap-1 rounded-full bg-lime px-3 py-3 hover:bg-[#a9d943]">
+              <svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true">
+                <path d="M8 3Q9 10 16 11Q9 12 8 19Q7 12 0 11Q7 10 8 3M16 0Q16 4 20 4Q16 5 16 9Q15 5 12 4Q15 4 16 0" />
+              </svg>
+              Ask PlaySlot
+            </Link>
+            <Link href="/account" prefetch={false} className="hover:underline">Account</Link>
+          </div>
+        )}
       </nav>
       <section className="mb-5 rounded-3xl bg-navy p-4 text-white sm:p-7">
         <div className="flex flex-wrap items-end justify-between gap-4">
