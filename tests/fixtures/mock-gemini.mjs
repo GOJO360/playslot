@@ -19,8 +19,10 @@ globalThis.fetch = async (input, init) => {
   const query = body.contents[0].parts[0].text;
 
   if (query === "timeout") {
+    const signal = init?.signal ?? request.signal;
+    if (signal.aborted) return Promise.reject(signal.reason);
     return new Promise((_, reject) => {
-      request.signal.addEventListener("abort", () => reject(request.signal.reason), { once: true });
+      signal.addEventListener("abort", () => reject(signal.reason), { once: true });
     });
   }
   const fields = {
