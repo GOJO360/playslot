@@ -25,7 +25,7 @@ export default async function Review({ searchParams }: { searchParams: Promise<P
   const key = uuid(params.key) && notice === "failed" ? params.key : randomUUID();
 
   return (
-    <BookingFrame title="Review request" subtitle="The venue must approve your request. Until then, this time stays open to other players.">
+    <BookingFrame findHref={findUrl(date)} title="Review request" subtitle="The venue must approve your request. Until then, this time stays open to other players.">
       <Notice code={notice} />
       {choice ? (
         <section className={panel}>

@@ -1,3 +1,4 @@
+import PageEffects from "../../../components/page-effects";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CalendarHeader, field, panel, primary } from "../../../components/calendar";
@@ -131,6 +132,7 @@ export default async function Calendar({ searchParams }: { searchParams: Promise
           </div>
         ) : <p className={panel}>Create your first court to publish availability here.</p>}
       </div>
+      <PageEffects />
     </main>
   );
 }

@@ -71,6 +71,26 @@ test("local booking transactions", async (t) => {
     db.query("update public.court_slots set blocked=$1 where slot_ref=$2", [flag, slot(i)]);
   const options = i => call(anon, "select max_minutes as value from public.booking_options($1) where slot_ref=$2", [day,slot(i)]);
 
+  await t.test("venue summary uses Karachi today and the live request queue across dates", async () => {
+    const summary = async () => (await m.query(`select pending::int, open_blocks::int, reserved::int,
+      blocked::int from public.venue_dashboard() where venue_id=$1
+      and play_date=(now() at time zone 'Asia/Karachi')::date`, [venue])).rows[0];
+    const empty = { pending: 0, open_blocks: 0, reserved: 0, blocked: 0 };
+    assert.deepEqual(await summary(), empty);
+    await m.query(`select public.publish_slots($1,(now() at time zone 'Asia/Karachi')::date,0,90)`, [court]);
+    await m.query(`update public.court_slots set blocked=true where court_id=$1
+      and starts_at=date_trunc('day',now() at time zone 'Asia/Karachi') at time zone 'Asia/Karachi'`, [court]);
+    const base = { ...empty, open_blocks: 2, blocked: 1 };
+    assert.deepEqual(await summary(), base);
+    const request = await submit(p, 36, 60);
+    assert.deepEqual(await summary(), { ...base, pending: 1 });
+    await review(m, request);
+    assert.deepEqual(await summary(), base);
+    await cancel(p, request);
+    assert.equal(await state(p, request), "cancelled");
+    assert.deepEqual(await summary(), base);
+  });
+
   // Hold the first transaction open until PostgreSQL reports the competing
   // connection waiting on it. This proves overlap without timing assumptions.
   async function race(first, second, winner, contender) {

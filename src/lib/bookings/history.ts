@@ -24,3 +24,12 @@ export async function bookingList(db: SupabaseClient, params: BookingParams, ven
   if (error) throw new Error("Could not load bookings.");
   return { items: data.slice(0, 12) as Booking[], page, hasNext: data.length > 12 };
 }
+
+// Filter before limiting. The RPC's can_cancel marks future pending/confirmed
+// rows using the same database clock and status rules as My Bookings.
+export async function upcoming(db: SupabaseClient, status: "pending" | "confirmed") {
+  const { data, error, count } = await db.rpc("booking_history", { p_venue: null }, { count: "exact" })
+    .eq("status", status).eq("can_cancel", true).order("starts_at").order("id").limit(3);
+  if (error || count === null) return null;
+  return { items: data as Booking[], count };
+}

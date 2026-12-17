@@ -25,6 +25,7 @@ async function context(form: FormData, creating = false) {
   }
 
   function finish(notice: string, selected = court): never {
+    revalidatePath("/manager");
     revalidatePath("/manager/calendar");
     revalidatePath("/find");
     redirect(calendarUrl(venue, date, selected, notice));

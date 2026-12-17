@@ -203,3 +203,48 @@ h1 {
     font-size: 15px;
   }
 }
+
+.quick-find:not([hidden]) {
+  position: fixed;
+  z-index: 20;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  right: max(16px, calc((100vw - 1120px) / 2));
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+html {
+  scroll-padding-block: 16px 88px;
+}
+
+#find-day {
+  scroll-margin-top: 100px;
+}
+
+.bg-navy :focus-visible {
+  outline-color: white;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  a, button, input, select, textarea {
+    transition: color 140ms, background-color 140ms, border-color 140ms;
+  }
+
+  .section-in {
+    animation: section-in 230ms ease-out;
+  }
+
+  @keyframes section-in {
+    from { opacity: 0.72; transform: translateY(7px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

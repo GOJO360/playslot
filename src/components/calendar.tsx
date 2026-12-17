@@ -56,7 +56,7 @@ export function CalendarHeader({ date, venue, court, title }: DayProps & { title
           <form method="get" className="flex w-full gap-2 sm:w-auto">
             {venue && <input type="hidden" name="venue" value={venue} />}
             {court && <input type="hidden" name="court" value={court} />}
-            <input key={date} type="date" name="date" aria-label="Calendar date" required defaultValue={date}
+            <input key={date} id="find-day" data-find type="date" name="date" aria-label="Calendar date" required defaultValue={date}
               min={now} max="9999-12-31" className="min-w-0 flex-1 rounded-xl bg-white px-3 text-navy" />
             <button className={primary}>View</button>
           </form>

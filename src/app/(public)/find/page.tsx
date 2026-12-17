@@ -1,4 +1,5 @@
 import Link from "next/link";
+import PageEffects from "../../../components/page-effects";
 import Notice from "../../../components/booking/notice";
 import { durations, requestUrl } from "../../../lib/bookings/links";
 import { redirect } from "next/navigation";
@@ -17,7 +18,7 @@ export default async function FindPage({ searchParams }: {
   const slots = await openSlots(date);
 
   return (
-    <main className="mx-auto max-w-5xl px-4 pb-16 sm:px-7">
+    <main className="mx-auto max-w-5xl px-4 pb-24 sm:px-7">
       <CalendarHeader date={date} title="Find an open slot" />
       <Notice code={notice} />
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
@@ -53,6 +54,7 @@ export default async function FindPage({ searchParams }: {
           ))}
         </ul>
       )}
+      <PageEffects key={date} findHref="#find-day" />
     </main>
   );
 }

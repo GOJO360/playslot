@@ -8,7 +8,7 @@ import { validDay } from "../availability/time";
 import { durations, queueUrl, requestUrl, uuid } from "./links";
 
 function refreshBookings() {
-  for (const path of ["/find", "/bookings", "/manager/requests", "/manager/calendar"]) {
+  for (const path of ["/account", "/manager", "/find", "/bookings", "/manager/requests", "/manager/calendar"]) {
     revalidatePath(path);
   }
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import PageEffects from "../../components/page-effects";
 import Example from "./example";
 
 const steps = [
@@ -55,7 +56,7 @@ export default function Home() {
           </p>
           <div className="flex flex-wrap items-baseline gap-x-5 gap-y-2">
             <Example />
-            <Link href="/find" prefetch={false} className="text-sm font-bold underline underline-offset-4">
+            <Link data-find href="/find" prefetch={false} className="text-sm font-bold underline underline-offset-4">
               Open slots
             </Link>
           </div>
@@ -80,6 +81,7 @@ export default function Home() {
             ))}
           </ol>
         </section>
+        <PageEffects findHref="/find" />
       </main>
     </div>
   );

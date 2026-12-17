@@ -1,3 +1,4 @@
+import PageEffects from "../page-effects";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { clock } from "../../lib/availability/time";
@@ -21,11 +22,11 @@ export function BookingTime({ start, minutes }: { start: string; minutes: number
   );
 }
 
-export function BookingFrame({ title, subtitle, children, manager = false }: {
-  title: string; subtitle: string; children: ReactNode; manager?: boolean;
+export function BookingFrame({ title, subtitle, children, manager = false, findHref = "/find" }: {
+  title: string; subtitle: string; children: ReactNode; manager?: boolean; findHref?: string;
 }) {
   return (
-    <main className="mx-auto max-w-3xl px-4 pb-14 sm:px-8">
+    <main className="mx-auto max-w-3xl px-4 pb-24 sm:px-8">
       <nav className="flex items-center justify-between gap-3 py-5 text-sm font-bold">
         <Link href="/" className="brand inline-flex items-center" aria-label="PlaySlot home">
           <svg viewBox="0 0 44 40" fill="currentColor" aria-hidden="true">
@@ -35,7 +36,7 @@ export function BookingFrame({ title, subtitle, children, manager = false }: {
           PlaySlot
         </Link>
         <div className="flex gap-4">
-          <Link className="hover:underline" href={manager ? "/manager" : "/find"} prefetch={false}>
+          <Link data-find className="hover:underline" href={manager ? "/manager" : findHref} prefetch={false}>
             {manager ? "My venues" : "Open slots"}
           </Link>
           <Link className="hover:underline" href="/account" prefetch={false}>Account</Link>
@@ -49,6 +50,7 @@ export function BookingFrame({ title, subtitle, children, manager = false }: {
         <p className="break-words text-sm leading-relaxed text-slate-300">{subtitle}</p>
       </section>
       {children}
+      <PageEffects findHref={manager ? undefined : findHref} />
     </main>
   );
 }

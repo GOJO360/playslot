@@ -12,7 +12,9 @@ const examples = {
 
 type Command = { query: string; continuation?: string } | { searchId: string; area?: string };
 
-export default function AskForm({ initialHistory }: { initialHistory: RecentSearch[] | null }) {
+export default function AskForm({ initialHistory, romanFirst }: { initialHistory: RecentSearch[] | null; romanFirst: boolean }) {
+  const options = Object.entries(examples);
+  if (romanFirst) options.reverse();
   const [history, setHistory] = useState(initialHistory);
   const [query, setQuery] = useState("");
   const [answer, setAnswer] = useState("");
@@ -99,7 +101,7 @@ export default function AskForm({ initialHistory }: { initialHistory: RecentSear
           {!question && (
             <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
               <span className="basis-full text-slate-600 sm:basis-auto">Synthetic examples</span>
-              {Object.entries(examples).map(([language, text]) => (
+              {options.map(([language, text]) => (
                 <button type="button" key={language} onClick={() => edit(text)}
                   className="rounded-full border border-navy/15 px-3 py-2 font-bold hover:bg-ice">{language}</button>
               ))}

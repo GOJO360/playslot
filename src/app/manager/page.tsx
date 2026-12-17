@@ -1,36 +1,74 @@
 import Link from "next/link";
-import AuthFrame from "../../components/auth-frame";
+import { panel, primary } from "../../components/calendar";
+import { Dashboard, LoadError } from "../../components/dashboard/frame";
 import { requireAccount } from "../../lib/auth/access";
+import { calendarUrl } from "../../lib/availability/manager";
+import { today } from "../../lib/availability/time";
+import { queueUrl } from "../../lib/bookings/links";
 
 export const metadata = { title: "My venues | PlaySlot" };
+
+type Summary = {
+  venue_id: string; play_date: string; pending: number;
+  open_blocks: number; reserved: number; blocked: number;
+};
 
 export default async function ManagerPage({ searchParams }: {
   searchParams: Promise<{ denied?: string; invalid?: string }>;
 }) {
   const { denied, invalid } = await searchParams;
-  const { venues } = await requireAccount("manager");
+  const { venues, supabase } = await requireAccount("manager");
+  const { data: rows, error } = await supabase.rpc("venue_dashboard");
+  const data: Summary[] = Array.isArray(rows) ? rows : [];
+  const summaries = new Map(data.map(row => [row.venue_id, row]));
+  const day = data[0]?.play_date ?? today();
+  const date = new Date(day).toLocaleDateString("en-GB", { dateStyle: "full", timeZone: "Asia/Karachi" });
 
   return (
-    <AuthFrame title="My venues" subtitle="You’re assigned to manage these venues." signedIn>
-      {denied && <p role="alert">You don't have access to that calendar.</p>}
+    <Dashboard manager heading="My venues" subtitle={date + " · Karachi time"}>
+      {denied && <p role="alert">You don’t have access to that calendar.</p>}
       {invalid && <p role="alert">Choose a valid calendar date.</p>}
-      <ul className="space-y-3">
-        {venues.map((venue) => (
-          <li key={venue.id} className="rounded-xl bg-ice p-4">
-            <h2 className="break-words text-xl font-bold">{venue.name}</h2>
-            <p className="break-words text-slate-600">{venue.area}</p>
-            <Link href={"/manager/requests?venue=" + venue.id} prefetch={false}
-              className="mr-2 mt-4 inline-block rounded-full bg-navy px-5 py-3 text-sm font-bold text-white">
-              Requests
-            </Link>
-            <Link href={"/manager/calendar?venue=" + venue.id} prefetch={false}
-              className="mt-4 inline-block rounded-full bg-lime px-5 py-3 text-sm font-bold">
-              Open calendar
-            </Link>
-          </li>
-        ))}
+      <ul className="grid gap-5 md:grid-cols-2">
+        {venues.map(venue => {
+          const row = summaries.get(venue.id);
+          return (
+            <li data-reveal key={venue.id} className={panel + " flex min-w-0 flex-col gap-5"}>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0 break-words">
+                  <h2 className="text-xl font-bold tracking-tight">{venue.name}</h2>
+                  <p className="mt-1 text-sm text-slate-600">{venue.area}</p>
+                </div>
+                {row && <span className={"rounded-full px-3 py-1.5 text-sm font-bold " +
+                  (row.pending ? "bg-amber-100 text-amber-950" : "bg-ice")}>
+                  {row.pending} pending
+                </span>}
+              </div>
+              {error || !row ? <LoadError label="venue summary" href="/manager" /> : (
+                <div>
+                  <h3 className="text-sm font-bold">Today · 30-minute slots</h3>
+                  <dl className="mt-3 grid grid-cols-3 gap-2">
+                    {([["Open", row.open_blocks], ["Reserved", row.reserved], ["Blocked", row.blocked]] as const)
+                      .map(([label, count]) => (
+                        <div key={label} className="flex flex-col-reverse rounded-xl bg-ice px-1 py-3 text-center">
+                          <dt className="text-xs text-slate-600">{label}</dt>
+                          <dd className="text-2xl font-bold tabular-nums">{count}</dd>
+                        </div>
+                      ))}
+                  </dl>
+                  {!row.open_blocks && !row.reserved && !row.blocked &&
+                    <p className="mt-3 text-sm text-slate-600">No slots published today. Open the calendar to add time.</p>}
+                </div>
+              )}
+              <div className="mt-auto grid grid-cols-2 gap-2 text-center text-sm font-bold">
+                <Link href={queueUrl(venue.id)} prefetch={false}
+                  className="rounded-full bg-navy px-2 py-3 text-white hover:bg-slate-700">Requests</Link>
+                <Link href={calendarUrl(venue.id, day)} prefetch={false}
+                  className={primary + " !px-2"}>Open calendar</Link>
+              </div>
+            </li>
+          );
+        })}
       </ul>
-      <Link href="/account" className="block text-center font-bold underline underline-offset-4">My account</Link>
-    </AuthFrame>
+    </Dashboard>
   );
 }

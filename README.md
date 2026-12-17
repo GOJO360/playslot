@@ -1,6 +1,6 @@
 # PlaySlot
 
-Part 6A adds follow-up answers, optional area changes and private recent searches to Ask PlaySlot. Manual browsing remains public. Use **Open slots** on the homepage to browse or **Account** to sign in. The homepage example still uses sample data.
+Part 6B adds player and venue dashboards, editable profiles and a compact Find a Slot shortcut. Manual browsing remains public. Use **Open slots** on the homepage to browse or **Account** to sign in. The homepage example still uses sample data.
 
 ## Local setup
 
@@ -12,7 +12,7 @@ supabase start
 supabase status
 ```
 
-A fresh local stack applies [accounts and access](supabase/migrations/20261214000100_account_access.sql) then [courts and calendar](supabase/migrations/20261215000100_court_calendar.sql), [booking approval](supabase/migrations/20261217000100_booking_approval.sql), [AI usage](supabase/migrations/20261217000200_ai_usage.sql) and [search history](supabase/migrations/20261217000300_search_history.sql). On an existing Part 3B through Part 5 stack, run `supabase migration up` from this folder with CLI v3.6.0 (local by default). This preserves accounts, memberships, courts and slots. Run `npm ci` for the updated lockfile. Restart the local stack after changing Auth configuration or templates. Avoid resetting an existing database.
+A fresh local stack applies [accounts and access](supabase/migrations/20261214000100_account_access.sql) then [courts and calendar](supabase/migrations/20261215000100_court_calendar.sql), [booking approval](supabase/migrations/20261217000100_booking_approval.sql), [AI usage](supabase/migrations/20261217000200_ai_usage.sql), [search history](supabase/migrations/20261217000300_search_history.sql) and [dashboards and profiles](supabase/migrations/20261217000400_dashboards_and_profiles.sql). On an existing Part 3B through Part 6A stack, run `supabase migration up` from this folder with CLI v3.6.0 (local by default). This preserves accounts, memberships, courts and slots. Run `npm ci` for the updated lockfile. Restart the local stack after changing Auth configuration or templates. Avoid resetting an existing database.
 
 1. Copy `.env.example` to `.env.local` if the latter is missing. Keep real values out of Git.
 2. Set `NEXT_PUBLIC_SUPABASE_URL` to the local API root (normally `http://127.0.0.1:54321`) and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to the local publishable key from `supabase status`. Keep admin keys out of the app. For Ask PlaySlot, set the server values described below.
@@ -25,6 +25,15 @@ A fresh local stack applies [accounts and access](supabase/migrations/2026121400
 3. **Operator only** — open the local Studio URL from `supabase status`. In SQL Editor, run [assign-manager.sql](supabase/dev/assign-manager.sql) against the development database. It requires the confirmed manager email, creates two demo venues and assigns only Demo Padel Club. It is safe to repeat for these fixtures.
 
 Protected pages verify the Supabase user on the server. The proxy refreshes the HttpOnly session cookies. Row-level policies restrict reads to the caller's profile, memberships and assigned venues. Only an operator can change assignments. Removing a membership takes effect on the next request.
+
+## Dashboards and settings
+
+- **My account** shows the next three future bookings in each active status and the full counts from the booking history function. Use **My bookings** for the full timeline and cancellations. Reload after another user makes a decision.
+- **Profile settings** accepts an optional display name of up to 50 characters. Blank clears it. English is the default example order. Choosing Roman Urdu puts that example first on Ask PlaySlot. Both languages remain available. The profile owner can update only these two fields.
+- **My venues** shows all pending requests across dates and today's published half-hours across all courts per assigned venue. The calendar day starts at Karachi midnight. The totals include elapsed blocks just like the manager calendar. A confirmed hour counts as two reserved blocks.
+- On a long page, scroll past the main Find action to see the compact shortcut. On Find it brings the current date picker back into view. Section reveals move 7 px once per page visit. Reduced motion disables the reveals and transitions.
+
+To verify, use the two local accounts in separate browser sessions. Submit a future request, approve it as the manager and cancel it as the player. Reopen both dashboards after each step and compare with Requests and Calendar. Check the profile form with Tab, the arrow keys and Enter. Reload, then check the first example on Ask PlaySlot.
 
 ## Publish and browse slots
 

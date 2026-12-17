@@ -6,10 +6,15 @@ import { requireAccount } from "../../../lib/auth/access";
 export const metadata = { title: "Ask PlaySlot | PlaySlot" };
 
 export default async function AskPage() {
-  const { supabase } = await requireAccount("account", "/ask");
+  const { user, supabase } = await requireAccount("account", "/ask");
+  const [history, profile] = await Promise.all([
+    recentSearches(supabase),
+    supabase.from("profiles").select("ask_language").eq("id", user.id).single(),
+  ]);
   return (
     <BookingFrame title="Ask PlaySlot" subtitle="Tell us when your team is free in English or Roman Urdu. We’ll check open courts in Karachi time.">
-      <AskForm initialHistory={await recentSearches(supabase)} />
+      {profile.error && <p role="alert" className="mb-4 text-sm">Couldn’t load your preference. English is shown first.</p>}
+      <AskForm initialHistory={history} romanFirst={profile.data?.ask_language === "ur-Latn"} />
     </BookingFrame>
   );
 }

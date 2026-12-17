@@ -57,6 +57,38 @@ test("player and manager permissions through the public API", async (t) => {
     }
   });
 
+  await t.test("only the owner can update the two profile fields", async () => {
+    const fields = "display_name,ask_language";
+    const current = await player.api.from("profiles").select(fields).single();
+    assert.ifError(current.error);
+    const changes = { display_name: "Demo Player", ask_language: "ur-Latn" };
+    const update = values => player.api.from("profiles").update(values).eq("id", player.id);
+    try {
+      await rows(update(changes).select(fields), [changes]);
+      await rows(player.api.from("profiles").select(fields), [changes]);
+      await rows(manager.api.from("profiles").update({ display_name: "Different" })
+        .eq("id", player.id).select(fields), []);
+      await rows(player.api.from("profiles").select(fields), [changes]);
+      for (const invalid of [{ ask_language: "fr" }, { display_name: " " }, { display_name: "x".repeat(51) }]) {
+        assert.equal((await update(invalid)).error?.code, "23514");
+      }
+      for (const protectedField of [{ id: player.id }, { created_at: new Date().toISOString() }]) {
+        assert.equal((await update(protectedField)).error?.code, "42501");
+      }
+      assert.equal((await client().from("profiles").update(changes).eq("id", player.id)).error?.code, "42501");
+    } finally {
+      assert.ifError((await update(current.data)).error);
+    }
+  });
+
+  await t.test("dashboard summaries are restricted to assigned venues", async () => {
+    await rows(player.api.rpc("venue_dashboard"), []);
+    const { data, error } = await manager.api.rpc("venue_dashboard");
+    assert.ifError(error);
+    assert.deepEqual(data.map(row => row.venue_id), [assigned]);
+    assert.equal((await client().rpc("venue_dashboard")).error?.code, "42501");
+  });
+
   await t.test("players see no memberships or venues", async () => {
     await rows(player.api.from("venue_memberships").select("*"), []);
     await rows(player.api.from("venues").select("id"), []);
