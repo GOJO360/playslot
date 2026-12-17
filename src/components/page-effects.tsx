@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 
 // Observe the page without intercepting wheel, touch, hash or keyboard scrolling.
-export default function PageEffects({ findHref }: { findHref?: string }) {
+export default function PageEffects({ findHref, findLabel = "Find a Slot" }: { findHref?: string; findLabel?: string }) {
   const marker = useRef<HTMLSpanElement>(null);
   const shortcut = useRef<HTMLAnchorElement>(null);
 
@@ -53,7 +53,7 @@ export default function PageEffects({ findHref }: { findHref?: string }) {
           stroke="currentColor" strokeWidth="2.3" strokeLinecap="round">
           <circle cx="10" cy="10" r="7" /><path d="m16 16 5 5" />
         </svg>
-        Find a Slot
+        {findLabel}
       </a>}
     </>
   );

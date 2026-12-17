@@ -83,6 +83,17 @@ do $$
 begin
   if exists (select from public.courts) or exists (select from public.court_slots)
      or exists (select from public.venues) then raise exception 'Private data exposed'; end if;
+  if exists (select from public.venue_catalogue('2090-06-11') where court_name='Foreign fixture')
+    then raise exception 'Unpublished venue visible in catalogue'; end if;
+  if not exists (
+    select from public.venue_catalogue('2090-06-11') c
+    where c.court_name='Calendar fixture' and c.price_pkr=1800
+      and c.listing_ref <> 'b53d722c-5400-4153-bfe8-c4121a5ec501'
+      and jsonb_array_length(c.starts)=2 and (c.starts->0->>'max_minutes')::int=60
+      and (c.starts->0->>'starts_at')::timestamptz='2090-06-10 19:30Z'
+      and to_jsonb(c) - array['listing_ref','venue_name','area','court_name','sport','price_pkr','starts']='{}'
+      and (c.starts->0) - array['starts_at','max_minutes','slot_ref']='{}'
+  ) then raise exception 'Unexpected public catalogue fields or slot data'; end if;
   if (select count(*) from public.open_slots('2090-06-11')
       where court_name='Calendar fixture' and price_pkr=1800) <> 2
      or exists (select from public.open_slots('2090-06-11')
@@ -104,6 +115,8 @@ do $$
 begin
   if (select count(*) from public.open_slots('2090-06-11')
       where court_name='Calendar fixture') <> 3 then raise exception 'Reopen not visible'; end if;
+  if not exists (select from public.venue_catalogue('2090-06-11') where court_name='Calendar fixture'
+    and jsonb_array_length(starts)=3) then raise exception 'Catalogue did not refresh'; end if;
   begin
     perform 1 from public.court_slots;
     raise exception 'Anonymous base-table read accepted';

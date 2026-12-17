@@ -123,7 +123,9 @@ test("Ask PlaySlot with mocked Gemini, real Auth and the seeded booking projecti
   });
   await t.test("malformed JSON, wrong types, invented URL and timeout fail closed", async () => {
     for (const field of ["malformed", "invalid", "injected"]) await ask(field, 502);
+    const start = Date.now();
     await ask("timeout", 504);
+    assert.ok(Date.now() - start < 18000, "Providers must share one deadline");
   });
   // Independent allowance for the Part 6A cases in this disposable local database.
   await reset();
@@ -136,6 +138,40 @@ test("Ask PlaySlot with mocked Gemini, real Auth and the seeded booking projecti
   t.after(() => manager.auth.signOut({ scope: "local" }));
   const managerId = signedIn.data.user.id;
   const count = async () => (await db.query("select request_count from public.ai_usage " + usage, account)).rows[0]?.request_count;
+
+  await t.test("specific start uses one open block and an exact quote", async () => {
+    const result = await ask("Any padel in Gulberg at 7 PM tomorrow?");
+    assert.equal(result.cards.length, 1);
+    assert.equal(result.cards[0].minutes, 30);
+    assert.equal(result.cards[0].total, 1500);
+    assert.equal(result.saved.start_minute, 1140);
+    assert.equal(result.saved.end_minute, 1170);
+    assert.equal(result.saved.max_total_pkr, null);
+  });
+
+  await t.test("503 and timeout use one backup, one charge, and preserve model on deterministic steps", async () => {
+    const before = await count();
+    const answer = await ask("failover 503");
+    assert.equal(answer.saved.model, "gpt-5.4-nano");
+    assert.equal(demo(answer)[0].total, 3000);
+    assert.equal(await count(), before + 1);
+    const rerun = await ask({ searchId: answer.saved.id });
+    assert.equal(rerun.saved.model, "gpt-5.4-nano");
+    assert.equal(await count(), before + 1);
+    const prompt = await ask("failover duration");
+    assert.equal(prompt.field, "duration");
+    const continued = await ask({ query: "aik ghanta", continuation: prompt.continuation });
+    assert.equal(continued.saved.model, "gpt-5.4-nano");
+    assert.equal(await count(), before + 2);
+    const slow = await ask("slow primary");
+    assert.equal(slow.saved.model, "gpt-5.4-nano");
+    assert.equal(await count(), before + 3);
+    await ask("both unavailable", 502);
+    await ask("primary 400", 502);
+    await ask("failover malformed", 502);
+    assert.equal(await count(), before + 6);
+  });
+  await reset();
 
   await t.test("English and Roman Urdu continue the same signed search, one field at a time", async () => {
     for (const [message, answer] of [[english, "60 minutes"], [urdu, "aik ghanta"]]) {
@@ -157,12 +193,17 @@ test("Ask PlaySlot with mocked Gemini, real Auth and the seeded booking projecti
     const first = await ask("missing both");
     assert.equal(first.field, "area");
     // The area fixture also returns other changed fields. They must be ignored.
+    const charges = await count();
     const second = await ask({ query: "Gulberg", continuation: first.continuation });
+    assert.equal(await count(), charges);
     assert.equal(second.field, "duration");
     const last = await ask({ query: "aik ghanta", continuation: second.continuation });
     assert.equal(demo(last)[0].total, 3000);
     assert.equal(last.saved.max_total_pkr, 3000);
     assert.equal(last.saved.sport, "padel");
+    const short = await ask({ query: "aadha ghanta", continuation: second.continuation });
+    assert.equal(short.saved.duration_minutes, 30);
+    assert.equal(await count(), charges);
   });
 
   await t.test("private typed history, no names or raw text, no cross-account reads or reruns", async () => {
@@ -172,7 +213,7 @@ test("Ask PlaySlot with mocked Gemini, real Auth and the seeded booking projecti
     assert.equal(own.data.user_id, data.user.id);
     assert.equal(own.data.outcome, "matches");
     assert.equal(own.data.result_count, 1);
-    assert.equal(own.data.prompt_version, 2);
+    assert.equal(own.data.prompt_version, 3);
     assert.equal(own.data.model, "gemini-3.5-flash-lite");
     assert.doesNotMatch(JSON.stringify(own.data), /Ali|Sara|tomorrow|windows|query|slot_ref/);
     const foreign = await manager.from("search_history").select("*").eq("id", saved.id);

@@ -71,6 +71,7 @@ export default async function AccountPage({ searchParams }: {
         "Keep track of your next games and requests. All times are in Karachi time."}
       actions={
         <div className="mt-5 flex flex-wrap items-center gap-3 text-sm font-bold">
+          <Link href="/venues" className={primary}>Browse venues</Link>
           <Link data-find href="/find" prefetch={false} className={primary}>Find a Slot</Link>
           <Link href="/ask" prefetch={false} className="rounded-full border border-white/40 px-4 py-3 hover:bg-white/10">
             Ask PlaySlot

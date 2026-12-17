@@ -49,6 +49,14 @@ test("player and manager permissions through the public API", async (t) => {
   const player = await login(t, "player", env.PLAYER_PASSWORD);
   const manager = await login(t, "manager", env.MANAGER_PASSWORD);
   assert.notEqual(player.id, manager.id);
+  // The optional local marketplace seed assigns exactly five additional demo clubs.
+  const listings = await client().rpc("venue_catalogue", { p_date: "2099-01-01" });
+  assert.ifError(listings.error);
+  const expected = [assigned];
+  if (listings.data.some(c => c.venue_name === "Demo Five Arena")) {
+    for (const n of [501, 601, 701, 801, 901]) expected.push("b5357000-0000-4000-8000-000000000" + n);
+  }
+  expected.sort();
 
   await t.test("both users see only their own profile", async () => {
     for (const [self, other] of [[player, manager], [manager, player]]) {
@@ -85,7 +93,7 @@ test("player and manager permissions through the public API", async (t) => {
     await rows(player.api.rpc("venue_dashboard"), []);
     const { data, error } = await manager.api.rpc("venue_dashboard");
     assert.ifError(error);
-    assert.deepEqual(data.map(row => row.venue_id), [assigned]);
+    assert.deepEqual(data.map(row => row.venue_id).sort(), expected);
     assert.equal((await client().rpc("venue_dashboard")).error?.code, "42501");
   });
 
@@ -95,9 +103,9 @@ test("player and manager permissions through the public API", async (t) => {
   });
 
   await t.test("manager sees the assignment and cannot read the second venue by ID", async () => {
-    await rows(manager.api.from("venue_memberships").select("*"),
-      [{ user_id: manager.id, venue_id: assigned }]);
-    await rows(manager.api.from("venues").select("id"), [{ id: assigned }]);
+    await rows(manager.api.from("venue_memberships").select("*").order("venue_id"),
+      expected.map(venue_id => ({ user_id: manager.id, venue_id })));
+    await rows(manager.api.from("venues").select("id").order("id"), expected.map(id => ({ id })));
     await rows(manager.api.from("venues").select("*").eq("id", unassigned), []);
   });
 

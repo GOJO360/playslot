@@ -99,6 +99,12 @@ export function Results({ reply, changeArea }: {
           <h3 className="break-words text-lg font-bold">{card.venue} · {card.area}</h3>
           <p className="mb-4 break-words text-sm text-slate-600">{card.court} · {card.sport}</p>
           <BookingTime start={card.start} minutes={card.minutes} />
+          <div className="mt-4 rounded-xl bg-ice p-4 text-sm leading-relaxed">
+            <h4 className="font-bold">Why this fits</h4>
+            <p>The court is open for all {card.minutes} minutes within your {windowText(saved)} window.
+              {" "}{card.minutes / 30} × {price(card.total / (card.minutes / 30))} = {price(card.total)}
+              {saved.max_total_pkr ? " within your " + price(saved.max_total_pkr) + " budget." : " total."}</p>
+          </div>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
             <p className="text-sm">Total <strong className="text-lg">{price(card.total)}</strong></p>
             <Link href={card.href} prefetch={false} className="rounded-full bg-lime px-5 py-3 text-sm font-bold hover:bg-[#a9d943]">

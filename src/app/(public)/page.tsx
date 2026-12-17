@@ -1,16 +1,15 @@
 import Link from "next/link";
 import PageEffects from "../../components/page-effects";
-import Example from "./example";
 
 const steps = [
   {
-    title: "Share your availability",
-    text: "Choose a sport and area, then add the times your teammates can play.",
+    title: "Browse venues",
+    text: "Filter indoor venues by sport, neighbourhood and date.",
     icon: <><circle cx="9" cy="8" r="4" /><path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2m1-17a4 4 0 0 1 0 8m2 3a4 4 0 0 1 3 4v2" /></>,
   },
   {
     title: "Compare open slots",
-    text: "See which indoor courts fit your shared time and budget.",
+    text: "Compare prices and start times, or ask PlaySlot to find a time everyone can play.",
     icon: <><circle cx="10.5" cy="10.5" r="7.5" /><path d="m16 16 5 5m-10.5-14v4l2.5 1.5" /></>,
   },
   {
@@ -49,16 +48,14 @@ export default function Home() {
             Indoor sports
           </p>
           <h1 id="headline" className="font-bold">
-            Find a time <br />your team <br /><em className="text-lime">can play</em>
+            Find your <br />next <em className="text-lime">court</em>
           </h1>
           <p className="intro text-ice">
-            Find indoor courts that fit everyone’s schedule and request a slot for your team.
+            Compare indoor venues across the city, check prices and request a time to play.
           </p>
           <div className="flex flex-wrap items-baseline gap-x-5 gap-y-2">
-            <Example />
-            <Link data-find href="/find" prefetch={false} className="text-sm font-bold underline underline-offset-4">
-              Open slots
-            </Link>
+            <Link data-find href="/venues" className="example-button inline-flex items-center gap-4 rounded-full bg-lime font-bold text-navy hover:bg-white">Browse venues <span aria-hidden="true">→</span></Link>
+            <Link href="/ask" prefetch={false} className="py-3 text-sm font-bold underline underline-offset-4">Ask PlaySlot</Link>
           </div>
         </section>
         <section id="how-it-works" className="guide" aria-labelledby="guide-heading">
@@ -81,7 +78,7 @@ export default function Home() {
             ))}
           </ol>
         </section>
-        <PageEffects findHref="/find" />
+        <PageEffects findHref="/venues" findLabel="Browse venues" />
       </main>
     </div>
   );

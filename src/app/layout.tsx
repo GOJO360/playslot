@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata = {
-  title: "PlaySlot | Indoor sports for teams",
-  description: "Find indoor sports slots that fit your team’s schedule and request a time from the venue.",
+  title: "PlaySlot | Indoor sports venues",
+  description: "Compare indoor venues, browse courts and request a time to play.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

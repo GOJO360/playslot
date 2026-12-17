@@ -26,7 +26,7 @@ function safeLabel(value: string | null, max: number) {
 }
 
 export function interpret(input: Extraction, now = new Date()) {
-  const { ambiguous, sport, area, windows, durationMinutes: minutes, maxTotalPkr: budget } = input;
+  const { ambiguous, sport, area, windows, durationMinutes, maxTotalPkr: budget } = input;
   if (ambiguous !== "none") return clarify(ambiguous);
   if (!sport || !safeLabel(sport, 40)) return clarify("sport");
   if (!area || !safeLabel(area, 120)) return clarify("area");
@@ -34,11 +34,16 @@ export function interpret(input: Extraction, now = new Date()) {
   if (!day) return clarify("date");
   if (!windows.length) return clarify("time");
 
+  // An exact start without a length searches one standard block. Ranges need a duration.
+  const exact = windows.length === 1 && windows[0].end === null;
+  const minutes = durationMinutes ?? (exact ? 30 : null);
   let start = 0, end = 1440;
   for (const window of windows) {
     const from = minute(window.start);
-    const until = window.end === "24:00" ? 1440 : minute(window.end);
-    if (from === null || until === null || until <= from) return clarify("time");
+    const until = exact && from !== null && minutes
+      ? from + minutes
+      : window.end === "24:00" ? 1440 : minute(window.end);
+    if (from === null || until === null || until > 1440 || until <= from) return clarify("time");
     start = Math.max(start, from);
     end = Math.min(end, until);
   }

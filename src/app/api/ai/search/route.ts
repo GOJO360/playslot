@@ -2,7 +2,7 @@ import { serverClient } from "../../../../lib/supabase/server";
 import { openSlots } from "../../../../lib/availability/browse";
 import { extract, geminiConfig, promptVersion, type Extraction } from "../../../../lib/ai/provider";
 import { uuid } from "../../../../lib/bookings/links";
-import { durationAnswer, mergeAnswer, pack, unpack } from "../../../../lib/ai/continuation";
+import { directAnswer, mergeAnswer, pack, unpack } from "../../../../lib/ai/continuation";
 import { getSearch, restoreCriteria, saveSearch } from "../../../../lib/ai/history";
 import { interpret, matches, otherAreas, type Criteria, type SearchResponse } from "../../../../lib/ai/search";
 
@@ -105,9 +105,10 @@ export async function POST(request: Request) {
     if (body.continuation && !context) return failure("This question has expired. Edit your request or start again.", 400);
 
     let input: Extraction;
-    const minutes = context?.field === "duration" && durationAnswer(body.query);
-    if (context && minutes) {
-      input = { ...context.input, durationMinutes: minutes, ambiguous: "none" };
+    const direct = context && await directAnswer(context.input, context.field, body.query);
+    if (context && direct) {
+      input = direct;
+      model = context.model;
     } else {
       const quota = await db.rpc("consume_ai_search").abortSignal(AbortSignal.timeout(5000));
       if (quota.error || typeof quota.data !== "boolean") return failure("Couldn’t check your search limit.", 503);
@@ -117,18 +118,18 @@ export async function POST(request: Request) {
 
       const timeout = AbortSignal.timeout(12000);
       try {
-        const fields = await extract(body.query, config, timeout, context?.field);
-        input = context ? mergeAnswer(context.input, context.field, fields) : fields;
+        const result = await extract(body.query, config, timeout, context?.field);
+        model = result.model;
+        input = context ? mergeAnswer(context.input, context.field, result.fields) : result.fields;
       } catch {
         if (timeout.aborted) return failure("The search timed out. Try again or browse manually.", 504);
         return failure("We couldn’t read your request. Try again or browse manually.", 502);
       }
     }
     const parsed = interpret(input);
-    if (parsed.kind === "clarify") return reply({ ...parsed, continuation: pack(input, user.id, config.key) });
+    if (parsed.kind === "clarify") return reply({ ...parsed, continuation: pack(input, user.id, config.key, model) });
     if (parsed.kind === "window") return reply(parsed);
     criteria = parsed;
-    model = config.model;
     version = promptVersion;
   }
 

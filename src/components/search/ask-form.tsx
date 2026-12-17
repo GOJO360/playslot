@@ -92,7 +92,7 @@ export default function AskForm({ initialHistory, romanFirst }: { initialHistory
           <p id="hint" className="my-2 text-sm leading-relaxed text-slate-600">
             {question ? (question.field === "duration" ? "30, 60 or 90 minutes · Try “aik ghanta” for one hour."
               : "Just answer this question. We’ll keep your other details.")
-              : "Include sport, area, date, everyone’s hours and duration (30, 60 or 90 min). Total budget is optional."}
+              : "Try “Any padel in Gulberg at 7 PM tomorrow?” A single start defaults to 30 minutes. For a team, add each person’s hours and the duration."}
           </p>
           <textarea id="query" ref={input} value={question ? answer : query} aria-describedby="hint privacy"
             required maxLength={1000} placeholder={question ? "Your answer…" : "Try an example below or write your own request…"}
@@ -109,7 +109,7 @@ export default function AskForm({ initialHistory, romanFirst }: { initialHistory
           )}
           <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p id="privacy" className="text-xs leading-relaxed text-slate-600">
-              Gemini may read your message. Leave out private details.
+              Gemini or the optional OpenAI backup may process your message. Leave out private details.
             </p>
             <button disabled={!(question ? answer : query).trim()}
               className="shrink-0 rounded-full bg-lime px-6 py-3 font-bold hover:bg-[#a9d943] disabled:opacity-60">

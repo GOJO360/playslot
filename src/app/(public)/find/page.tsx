@@ -21,6 +21,7 @@ export default async function FindPage({ searchParams }: {
     <main className="mx-auto max-w-5xl px-4 pb-24 sm:px-7">
       <CalendarHeader date={date} title="Find an open slot" />
       <Notice code={notice} />
+      <Link href={"/venues?date=" + date} className="mb-5 inline-block text-sm font-bold underline underline-offset-4">Browse venues</Link>
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-xl font-bold tracking-tight">Open slots{slots && " (" + slots.length + ")"}</h2>
         <p className="text-sm text-slate-600">Choose a duration · Total price in PKR</p>
