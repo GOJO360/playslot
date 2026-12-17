@@ -30,7 +30,11 @@ globalThis.fetch = async (input, init) => {
     windows: [{ start: "18:00", end: "20:00" }, { start: "19:00", end: "21:00" }],
     durationMinutes: 60, maxTotalPkr: 3000, ambiguous: "none",
   };
+  if (query.includes("Ali") && !query.includes("60")) fields.durationMinutes = null;
   switch (query) {
+    case "missing both": fields.durationMinutes = null; fields.area = null; break;
+    case "Gulberg": fields.sport = "Tennis"; fields.maxTotalPkr = 12; fields.durationMinutes = 90; break;
+    case "no duration": fields.durationMinutes = null; break;
     case "disjoint": fields.windows[1].start = "20:00"; break;
     case "short": fields.windows[1].start = "19:15"; break;
     case "budget": fields.maxTotalPkr = 2999; break;

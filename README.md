@@ -1,6 +1,6 @@
 # PlaySlot
 
-Part 5 adds signed-in availability search in English and Roman Urdu. Manual browsing remains public. Use **Open slots** on the homepage to browse or **Account** to sign in. The homepage example still uses sample data.
+Part 6A adds follow-up answers, optional area changes and private recent searches to Ask PlaySlot. Manual browsing remains public. Use **Open slots** on the homepage to browse or **Account** to sign in. The homepage example still uses sample data.
 
 ## Local setup
 
@@ -12,7 +12,7 @@ supabase start
 supabase status
 ```
 
-A fresh local stack applies [accounts and access](supabase/migrations/20261214000100_account_access.sql) then [courts and calendar](supabase/migrations/20261215000100_court_calendar.sql), [booking approval](supabase/migrations/20261217000100_booking_approval.sql) and [AI usage](supabase/migrations/20261217000200_ai_usage.sql). On an existing Part 3B, 4A or 4B stack, run `supabase migration up` from this folder with CLI v3.6.0 (local by default). This preserves accounts, memberships, courts and slots. Run `npm ci` for the updated lockfile. Restart the local stack after changing Auth configuration or templates. Avoid resetting an existing database.
+A fresh local stack applies [accounts and access](supabase/migrations/20261214000100_account_access.sql) then [courts and calendar](supabase/migrations/20261215000100_court_calendar.sql), [booking approval](supabase/migrations/20261217000100_booking_approval.sql), [AI usage](supabase/migrations/20261217000200_ai_usage.sql) and [search history](supabase/migrations/20261217000300_search_history.sql). On an existing Part 3B through Part 5 stack, run `supabase migration up` from this folder with CLI v3.6.0 (local by default). This preserves accounts, memberships, courts and slots. Run `npm ci` for the updated lockfile. Restart the local stack after changing Auth configuration or templates. Avoid resetting an existing database.
 
 1. Copy `.env.example` to `.env.local` if the latter is missing. Keep real values out of Git.
 2. Set `NEXT_PUBLIC_SUPABASE_URL` to the local API root (normally `http://127.0.0.1:54321`) and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to the local publishable key from `supabase status`. Keep admin keys out of the app. For Ask PlaySlot, set the server values described below.
@@ -48,26 +48,35 @@ A review form has a unique submission key per player. Retries with the same data
 
 ## Ask PlaySlot
 
-On an existing local Part 4B stack, run `supabase migration up` from the project root. The [usage migration](supabase/migrations/20261217000200_ai_usage.sql) adds a private daily counter and an authenticated RPC. Each account gets 20 provider attempts per Karachi day, including failed calls. The database takes the user ID from the session. No search messages or results are saved by PlaySlot.
+On a local Part 5 stack, run `supabase migration up` from the project root and rerun the updated demo seed below. The [usage migration](supabase/migrations/20261217000200_ai_usage.sql) adds a private daily counter and an authenticated RPC. Each account gets 20 provider attempts per Karachi day, including failed calls. The database takes the user ID from the session. Each Gemini call counts once. Reopening a search, switching area and directly recognized duration answers use no provider quota.
 
 Set `AI_API_KEY` in the ignored `.env.local` on the server and restart Next.js. The default `AI_MODEL` is [gemini-3.5-flash-lite](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite). The other allowed model is [gemini-3.6-flash](https://ai.google.dev/gemini-api/docs/models/gemini-3.6-flash). Both list structured output support. Missing keys and unsupported models leave manual browsing available. Never prefix these settings with `NEXT_PUBLIC_`.
 
-Open **Find → Ask PlaySlot** and sign in. Search sends the message to Gemini for field extraction. Omit personal details. The server accepts one JSON `query` of up to 1,000 characters in a 4,096-byte body at `POST /api/ai/search`. It stops waiting for Gemini after 12 seconds. Resolve a clarification by editing the same message and searching again.
+Open **Find → Ask PlaySlot** and sign in. Search sends the message to Gemini for field extraction. Omit personal details. The server accepts one JSON `query` of up to 1,000 characters in a 4,096-byte body at `POST /api/ai/search`. It stops waiting for Gemini after 12 seconds. When asked for a detail, enter just that answer. The server signs the partial criteria for your account for 15 minutes, validates them again and replaces only the requested field. **Edit request** lets you revise the text and **Start again** clears the form.
 
 Search covers one Karachi date at a time. For future availability, `kal` means tomorrow and a weekday means its next occurrence including today. Give a single time range per person, ending by midnight. Sport and area match exactly after normalizing case and spacing. The optional budget covers all blocks together. The server computes the intersection and filters the public `booking_options` rows for the full duration. **Review request** rechecks availability. Only **Send request** creates a pending booking for venue approval.
 
+### Recent searches and area changes
+
+- The app records completed searches in `search_history`. Row-level policies restrict reads and inserts to the signed-in owner. The saved fields cover sport, area, previous area if changed, absolute Karachi date, shared start and end, duration, total budget, outcome, count, model and prompt version. PlaySlot excludes the raw conversation, teammate names, individual windows and result cards.
+- **Recent searches** shows up to five distinct searches from the last 50 entries, newest first. **Reopen** uses the saved calendar date and reads current prices, blocks and reservations. Past dates offer **Edit date**. Rechecks save a fresh outcome.
+- Only after zero exact results does the server offer areas from published open slots that meet every other constraint. Select one with **Try [area]**. The server rechecks the original search and the new area before switching. If availability changed, reopen the original search.
+- The same endpoint accepts `{ query, continuation }` for a follow-up, `{ searchId }` for a recheck and `{ searchId, area }` for an area change. The server loads the saved criteria under the current session and rejects extra fields.
+
 ### Synthetic demo and live smoke check
 
-Run [seed-ai-demo.sql](supabase/dev/seed-ai-demo.sql) in the local SQL Editor on the day of the demo. It publishes six half-hours for tomorrow in Asia/Karachi from 18:00 to 21:00 at Demo Padel Club (synthetic), Gulberg, Court A, Padel, PKR 1,500 per block. Repeating the seed preserves blocks and bookings. Use an open fixture for these checks.
+Run [seed-ai-demo.sql](supabase/dev/seed-ai-demo.sql) in the local SQL Editor on the day of the demo. It publishes six half-hours for tomorrow in Asia/Karachi from 18:00 to 21:00 at Demo Padel Club (synthetic), Gulberg, Court A, Padel, PKR 1,500 per block. It also publishes Court B at Demo Racquet Club (synthetic) in DHA from 19:00 to 20:00 at the same price. Repeating the seed preserves blocks and bookings. Use an open fixture for these checks.
 
 - **English** — Padel in Gulberg tomorrow for 60 minutes. Ali is free 6–8 pm and Sara 7–9 pm. Max PKR 3,000 total.
 - **Roman Urdu** — Kal Gulberg mein padel 60 minute ke liye. Ali shaam 6 se 8 aur Sara shaam 7 se 9 free hain. Kul budget 3000 rupay.
 
 Both should return the synthetic court from 19:00 to 20:00 PKT tomorrow for PKR 3,000. Open the card and check date, court, time and total on the review page. To test the real model, use a normal server with an authorized key and try both messages. A successful mocked run only verifies the app given the fixture extractions.
 
+To try a follow-up, remove “for 60 minutes” or “60 minute ke liye” from the example. Answer the duration question with “60 minutes” or “aik ghanta”. For a no-match demo, use an area with no published matches and choose **Try DHA**. Check that the card still shows 19:00–20:00 and PKR 3,000. Reopen it after approval to check that the reserved time disappears.
+
 ### Local search tests
 
-Use a disposable local database, the demo player credentials below, the seed above, a production build and a free port 3002. Run from the project root with Node 24. The API suite starts a loopback Next.js server with a test-only Gemini fetch mock, uses real local Auth and PostgREST, briefly blocks the second half-hour of the match, and saves and restores the test player's daily usage. Avoid other activity on that account or court during this suite.
+Use a disposable local database, both demo accounts, their test passwords and the local operator connection described below, the seed above, a production build and a free port 3002. Run from the project root with Node 24. The API suite starts a loopback Next.js server with a test-only Gemini fetch mock, uses real local Auth and PostgREST, temporarily changes the synthetic price and blocks, and approves and cancels a test request. It removes its history rows, booking and temporary assignment and restores the player’s usage. Keep both accounts and courts idle during this suite.
 
 ```sh
 npm run build

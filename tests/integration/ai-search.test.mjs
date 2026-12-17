@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { env, execPath } from "node:process";
@@ -33,19 +34,22 @@ test("Ask PlaySlot with mocked Gemini, real Auth and the seeded booking projecti
   }
 
   const cookies = new Map();
-  const api = createServerClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
+  const inserted = [];
+  const client = jar => createServerClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
     cookies: {
-      getAll: () => Array.from(cookies, ([name, value]) => ({ name, value })),
-      setAll: updates => updates.forEach(c => cookies.set(c.name, c.value)),
+      getAll: () => Array.from(jar, ([name, value]) => ({ name, value })),
+      setAll: updates => updates.forEach(c => jar.set(c.name, c.value)),
     },
   });
-  async function ask(query, status = 200) {
+  const api = client(cookies);
+  async function ask(query, status = 200, jar = cookies) {
     const response = await globalThis.fetch(origin + "/api/ai/search", {
       method: "POST", headers: { "Content-Type": "application/json", Cookie:
-        Array.from(cookies, ([k, v]) => k + "=" + v).join("; ") },
-      body: JSON.stringify({ query }), signal: globalThis.AbortSignal.timeout(20000),
+        Array.from(jar, ([k, v]) => k + "=" + v).join("; ") },
+      body: JSON.stringify(typeof query === "string" ? { query } : query), signal: globalThis.AbortSignal.timeout(20000),
     });
     const result = await response.json();
+    if (result.saved) inserted.push(result.saved.id);
     assert.equal(response.status, status, JSON.stringify(result));
     return result;
   }
@@ -75,6 +79,7 @@ test("Ask PlaySlot with mocked Gemini, real Auth and the seeded booking projecti
   // Save and restore only the isolated test player's daily allowance.
   const reset = () => db.query("delete from public.ai_usage " + usage, account);
   restore = async () => {
+    await db.query("delete from public.search_history where id=any($1::uuid[]) and user_id=$2", [inserted, data.user.id]);
     await reset();
     if (previous) await db.query("insert into public.ai_usage values ($1,$2,$3)", [...account, previous.request_count]);
   };
@@ -120,6 +125,132 @@ test("Ask PlaySlot with mocked Gemini, real Auth and the seeded booking projecti
     for (const field of ["malformed", "invalid", "injected"]) await ask(field, 502);
     await ask("timeout", 504);
   });
+  // Independent allowance for the Part 6A cases in this disposable local database.
+  await reset();
+  const otherCookies = new Map();
+  const manager = client(otherCookies);
+  const signedIn = await manager.auth.signInWithPassword({
+    email: "manager@example.test", password: env.MANAGER_PASSWORD,
+  });
+  assert.ifError(signedIn.error);
+  t.after(() => manager.auth.signOut({ scope: "local" }));
+  const managerId = signedIn.data.user.id;
+  const count = async () => (await db.query("select request_count from public.ai_usage " + usage, account)).rows[0]?.request_count;
+
+  await t.test("English and Roman Urdu continue the same signed search, one field at a time", async () => {
+    for (const [message, answer] of [[english, "60 minutes"], [urdu, "aik ghanta"]]) {
+      const prompt = await ask(message.replace(/60 minutes?|60 minute/g, ""));
+      assert.equal(prompt.field, "duration");
+      assert.equal(prompt.message, "How long do you want to play?");
+      const { continuation } = prompt;
+      const before = await count();
+      await ask({ query: answer, continuation: "x" + continuation }, 400);
+      await ask({ query: answer, continuation }, 400, otherCookies);
+      const result = await ask({ query: answer, continuation });
+      assert.equal(await count(), before);
+      assert.equal(demo(result)[0].total, 3000);
+      assert.equal(result.saved.duration_minutes, 60);
+      assert.equal(result.saved.start_minute, 1140);
+      assert.equal(result.saved.end_minute, 1200);
+      assert.equal(result.saved.play_date, slots[2].day);
+    }
+    const first = await ask("missing both");
+    assert.equal(first.field, "area");
+    // The area fixture also returns other changed fields. They must be ignored.
+    const second = await ask({ query: "Gulberg", continuation: first.continuation });
+    assert.equal(second.field, "duration");
+    const last = await ask({ query: "aik ghanta", continuation: second.continuation });
+    assert.equal(demo(last)[0].total, 3000);
+    assert.equal(last.saved.max_total_pkr, 3000);
+    assert.equal(last.saved.sport, "padel");
+  });
+
+  await t.test("private typed history, no names or raw text, no cross-account reads or reruns", async () => {
+    const { saved } = await ask(english);
+    const own = await api.from("search_history").select("*").eq("id", saved.id).single();
+    assert.ifError(own.error);
+    assert.equal(own.data.user_id, data.user.id);
+    assert.equal(own.data.outcome, "matches");
+    assert.equal(own.data.result_count, 1);
+    assert.equal(own.data.prompt_version, 2);
+    assert.equal(own.data.model, "gemini-3.5-flash-lite");
+    assert.doesNotMatch(JSON.stringify(own.data), /Ali|Sara|tomorrow|windows|query|slot_ref/);
+    const foreign = await manager.from("search_history").select("*").eq("id", saved.id);
+    assert.ifError(foreign.error);
+    assert.deepEqual(foreign.data, []);
+    assert.ok((await manager.from("search_history").insert(own.data)).error);
+    assert.ok((await manager.from("search_history").update({ area: "Changed" }).eq("id", saved.id)).error);
+    await ask({ searchId: saved.id }, 404, otherCookies);
+    await ask({ searchId: saved.id, area: "DHA" }, 400);
+  });
+
+  await t.test("only an explicit published area can change after no matches", async () => {
+    const empty = await ask("other area");
+    assert.equal(empty.cards.length, 0);
+    assert.equal(empty.saved.outcome, "no_match");
+    assert.ok(empty.areas.includes("DHA"));
+    const searchId = empty.saved.id;
+    const before = await count();
+    await ask({ searchId, area: "DHA", duration_minutes: 30 }, 400);
+    await ask({ searchId, area: "Unpublished area" }, 409);
+    const alternative = await ask({ searchId, area: "DHA" });
+    assert.equal(alternative.saved.previous_area, empty.saved.area);
+    assert.equal(alternative.saved.area, "DHA");
+    assert.ok(alternative.cards.some(card => card.court === "Court B" && card.total === 3000));
+    for (const field of ["sport", "play_date", "start_minute", "end_minute", "duration_minutes", "max_total_pkr"]) {
+      assert.equal(alternative.saved[field], empty.saved[field]);
+    }
+    assert.equal(await count(), before);
+    const budget = await ask("budget");
+    assert.ok(!budget.areas.includes("DHA"));
+  });
+
+  await t.test("reruns recheck prices, blocks, pending and approved bookings with no provider call", async () => {
+    const original = await ask(english);
+    const before = await count();
+    const rerun = () => ask({ searchId: original.saved.id });
+    const venue = "b5357000-0000-4000-8000-000000000501";
+    const assignment = await db.query("insert into public.venue_memberships values ($1,$2) on conflict do nothing",
+      [managerId, venue]);
+    const setPrice = value => db.query("update public.courts set price_pkr=$1 where id=$2", [value, court]);
+    const block = value => db.query("update public.court_slots set blocked=$1 where slot_ref=$2", [value, slots[3].slot_ref]);
+    let booking;
+    try {
+      await setPrice(1300);
+      assert.equal(demo(await rerun())[0].total, 2600);
+      await setPrice(1600);
+      assert.deepEqual(demo(await rerun()), []);
+      await setPrice(1500);
+      await block(true);
+      const blocked = await rerun();
+      assert.deepEqual(demo(blocked), []);
+      assert.ok(blocked.areas.includes("DHA"));
+      await block(false);
+      await ask({ searchId: blocked.saved.id, area: "DHA" }, 409);
+      const request = await api.rpc("request_booking", {
+        p_slot: slots[2].slot_ref, p_minutes: 60, p_quote: 3000, p_key: randomUUID(),
+      });
+      assert.ifError(request.error);
+      booking = request.data;
+      assert.equal(demo(await rerun()).length, 1);
+      const approval = await manager.rpc("review_booking", { p_booking: booking, p_venue: venue, p_action: "approve" });
+      assert.ifError(approval.error);
+      assert.deepEqual(demo(await rerun()), []);
+      assert.equal(await count(), before);
+    } finally {
+      await setPrice(1500);
+      await block(false);
+      if (booking) {
+        const cancelled = await api.rpc("cancel_booking", { p_booking: booking });
+        assert.ifError(cancelled.error);
+        await db.query("delete from public.bookings where id=$1", [booking]);
+      }
+      if (assignment.rowCount) await db.query("delete from public.venue_memberships where user_id=$1 and venue_id=$2",
+        [managerId, venue]);
+    }
+    assert.equal(demo(await rerun()).length, 1);
+  });
+
   await t.test("daily limit returns 429", async () => {
     await db.query("update public.ai_usage set request_count=20 " + usage, account);
     await ask(english, 429);
