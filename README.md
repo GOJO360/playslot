@@ -4,6 +4,10 @@
 
 Browse venues is the main public flow. Compare indoor courts by sport, area, Karachi date and price per half hour. Open a venue, pick a duration and sign in to review the total. The venue manager must approve a submitted request. Ask PlaySlot and the manual time list remain available.
 
+## Owners and team search
+
+[Apply to list your venue](https://playslot-ten.vercel.app/list-venue). Apply the owner_requests migration after the directory. Operators verify ownership before assigning a new venue. Ask supports English, Urdu and Roman Urdu with automatic detection and manual reply translation. See [operator steps](docs/RELEASE.md).
+
 ## Local setup
 
 Use Node.js 24, npm, Docker Desktop and the [Supabase CLI](https://supabase.com/docs/guides/local-development) v3.6.0. Run these commands from the project root.
@@ -143,4 +147,4 @@ Run `node --test tests/unit/*.test.mjs` for fixed-clock and location tests. Appl
 
 ## Credits and AI assistance
 
-PlaySlot is a semester AI project. Saad Wasim directed the project scope, reviewed milestones and approved deployment; ChatGPT/Codex assisted architecture, implementation, testing, directory research, generated representative imagery and documentation. Gemini powers runtime extraction; optionally OpenAI backs it up. The venue directory sources are linked in the migration and on each listing. See the course AI declaration and evaluation materials. No real-user study results are claimed without consented evidence.
+PlaySlot is a semester AI project. Saad Wasim directed the project scope, reviewed milestones and approved deployment; ChatGPT/Codex assisted architecture, implementation, testing, directory research, generated representative imagery and documentation. Gemini powers runtime extraction; optionally OpenAI backs it up. The venue directory sources are linked in the migration . See the course AI declaration and evaluation materials. No real-user study results are claimed without consented evidence.

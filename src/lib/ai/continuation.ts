@@ -34,6 +34,10 @@ export function unpack(token: string, user: string, key: string) {
 }
 
 export function durationAnswer(text: string) {
+  text = text.trim().replace(/[۰-۹]/g, n => String(n.charCodeAt(0)-1776)).replace(/ منٹ$/, " minutes");
+  if (/^(ایک|1) گھنٹہ$/.test(text)) return 60;
+  if (text === "آدھا گھنٹہ") return 30;
+  if (text === "ڈیڑھ گھنٹہ") return 90;
   if (/^(?:aik|ek|aek) ghanta$|^(?:one|1) (?:hour|hr)$/i.test(text)) return 60;
   if (/^(?:half an hour|aadha ghanta|adha ghanta)$/i.test(text)) return 30;
   if (/^(?:one and a half hours|derh ghanta|1\.5 hours)$/i.test(text)) return 90;

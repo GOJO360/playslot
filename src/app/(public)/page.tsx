@@ -78,6 +78,7 @@ export default function Home() {
             ))}
           </ol>
         </section>
+        <section className="mb-10 flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-navy p-6 text-white"><h2 className="text-2xl font-bold">Own an indoor sports venue?</h2><Link href="/list-venue" className="rounded-full bg-lime px-5 py-3 font-bold text-navy">List your venue</Link></section>
         <PageEffects findHref="/venues" findLabel="Browse venues" />
       </main>
     </div>

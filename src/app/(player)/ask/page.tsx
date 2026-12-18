@@ -14,7 +14,7 @@ export default async function AskPage() {
     directory(),
   ]);
   return (
-    <BookingFrame title="Ask PlaySlot" subtitle="Tell us when your team is free in English or Roman Urdu. We’ll check open courts in Karachi time.">
+    <BookingFrame title="Ask PlaySlot" subtitle="Tell us when your team is free in English, اردو or Roman Urdu. We’ll check open courts in Karachi time.">
       {profile.error && <p role="alert" className="mb-4 text-sm">Couldn’t load your preference. English is shown first.</p>}
       <AskForm venues={venues} initialHistory={history} romanFirst={profile.data?.ask_language === "ur-Latn"} />
     </BookingFrame>

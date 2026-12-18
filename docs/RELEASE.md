@@ -21,5 +21,10 @@ Use the existing confirmed evaluator player account. Share the password privatel
 - AI schema validation and deterministic shared-window intersection; only database rows make booking links. 20 provider searches/player/Karachi day, atomic counter, bounded body and shared timeout, at most one transient fallback, no keys sent to client. Gemini primary and optional OpenAI backup. Search history stores validated constraints, outcome, model and prompt version, not raw teammate names/messages.
 - Location is optional, retained in React state only, never included in prompts or saved history. Approximate straight-line distance for directory coordinates only. Unknown coordinates sort last; permission denial offers area selection. Real directory results do not establish time/budget fit.
 
+## Venue owners and languages
+Apply the owner_requests migration after the directory. Sign in and open /list-venue. A pending request is private to its applicant and does not grant access. An operator must check control of the business through an independent contact and check for duplicate venues. Use the Supabase SQL editor to run select public.accept_new_venue('REQUEST_UUID') for a verified new venue only. For rejection update the pending row to declined. Existing venues need separate manual ownership review. Approved owners use My venues to publish courts. Review and contact are manual.
+
+Ask detects common Roman Urdu words and Urdu script locally. Translate replies changes search guidance, clarifications and result explanations without a second model request. Manual override handles short or mixed text. The English site navigation and original message stay unchanged.
+
 ## Course evidence
 Guide §11.4, §16 and Appendix B: local and hosted technical checks are separate from the genuine 20–50 de-identified inputs and five consented participant sessions. Synthetic cases are explicitly labelled. No invented extraction accuracy, timing comparisons or user comments. Record a 3–5 minute walkthrough, upload it privately/unlisted, invite instructor to the private repo as collaborator and share confirmed evaluator credentials securely.

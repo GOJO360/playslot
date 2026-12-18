@@ -1,3 +1,4 @@
+import { translator, type Language } from "../../lib/ai/language";
 import Link from "next/link";
 import { useState } from "react";
 import { localTime, type RecentSearch, type SearchResponse } from "../../lib/ai/search";
@@ -72,10 +73,12 @@ export function Recent({ items, open, edit }: {
   );
 }
 
-export function Results({ reply, changeArea }: {
+export function Results({ reply, changeArea, language }: {
+  language: Language;
   reply: Extract<SearchResponse, { kind: "results" }>; changeArea: (area: string) => void;
 }) {
   const { saved, cards, areas } = reply;
+  const t = translator(language);
   return (
     <>
       <div className={panel}>
@@ -85,21 +88,21 @@ export function Results({ reply, changeArea }: {
           </p>
         )}
         <h2 className="mb-3 text-xl font-bold tracking-tight">{cards.length
-          ? (saved.previous_area ? "Alternative matches" : "Exact matches") + " (" + cards.length + ")"
-          : "No exact matches"}</h2>
+          ? (saved.previous_area ? t("Alternative matches","Doosray ilaqay mein","دوسرے علاقے میں") : t("Exact matches","Munasib auqaat","موزوں اوقات")) + " (" + cards.length + ")"
+          : t("No exact matches","Koi waqt nahi mila","کوئی موزوں وقت نہیں ملا")}</h2>
         <Criteria item={saved} />
         {!cards.length && (
           <div className="mt-4 space-y-3 border-t pt-4">
             {areas.length > 0 ? (
               <>
-                <p className="text-sm">Choose another area. We’ll keep the same sport, date, shared hours, duration and budget.</p>
+                <p className="text-sm">{t("Choose another area. All other filters stay the same.","Doosra ilaqa chunein. Baqi sharaait wahi rahengi.","دوسرا علاقہ منتخب کریں۔ باقی شرائط وہی رہیں گی۔")}</p>
                 <div className="flex flex-wrap gap-2">
                   {areas.map(area => <button key={area} type="button" onClick={() => changeArea(area)}
                     className={choice + " max-w-full break-words bg-lime"}>Try {area}</button>)}
                 </div>
               </>
-            ) : <p className="text-sm">No open court fits all your requirements.</p>}
-            <Link className={link + " inline-block"} href={"/find?date=" + reply.day}>Browse manually</Link>
+            ) : <p className="text-sm">{t("No open court fits all your requirements.","In sharaait mein koi court nahi mila.","ان شرائط کے مطابق کوئی کورٹ دستیاب نہیں ہے۔")}</p>}
+            <Link className={link + " inline-block"} href={"/find?date=" + reply.day}>{t("Browse manually","Khud dhoondhein","خود تلاش کریں")}</Link>
           </div>
         )}
       </div>
@@ -110,15 +113,14 @@ export function Results({ reply, changeArea }: {
           <p className="mb-4 break-words text-sm text-slate-600">{card.court} · {card.sport}</p>
           <BookingTime start={card.start} minutes={card.minutes} />
           <div className="mt-4 rounded-xl bg-ice p-4 text-sm leading-relaxed">
-            <h4 className="font-bold">Why this fits</h4>
-            <p>The court is open for all {card.minutes} minutes within your {windowText(saved)} window.
-              {" "}{card.minutes / 30} × {price(card.total / (card.minutes / 30))} = {price(card.total)}
-              {saved.max_total_pkr ? " within your " + price(saved.max_total_pkr) + " budget." : " total."}</p>
+            <h4 className="font-bold">{t("Why this fits","Yeh waqt kyun theek hai?","یہ وقت کیوں مناسب ہے؟")}</h4>
+            <p>{t("This court is open for "+card.minutes+" minutes within "+windowText(saved)+".","Court "+windowText(saved)+" ke andar "+card.minutes+" minute ke liye khula hai.","کورٹ "+windowText(saved)+" کے دوران "+card.minutes+" منٹ کے لیے دستیاب ہے۔")} <bdi>{card.minutes / 30} × {price(card.total / (card.minutes / 30))} = {price(card.total)}</bdi>
+            {saved.max_total_pkr && t(" within your budget of "," aap ke budget mein "," آپ کے بجٹ کے اندر ")}{saved.max_total_pkr && price(saved.max_total_pkr)}</p>
           </div>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
             <p className="text-sm">Total <strong className="text-lg">{price(card.total)}</strong></p>
             <Link href={card.href} prefetch={false} className="rounded-full bg-lime px-5 py-3 text-sm font-bold hover:bg-[#a9d943]">
-              Review request
+              {t("Review request","Darkhwast dekhein","درخواست دیکھیں")}
             </Link>
           </div>
         </article>

@@ -1,8 +1,7 @@
 export type Point = { latitude: number; longitude: number };
 export type DirectoryVenue = {
   slug: string; name: string; area: string; address: string; sports: string[];
-  latitude: number | null; longitude: number | null; source_url: string;
-  coordinate_source_url: string | null; verified_on: string;
+  latitude: number | null; longitude: number | null;
 };
 export const sports = ["Badminton", "Indoor Cricket", "Futsal", "Padel", "Basketball", "Squash", "Table tennis", "Pickleball"];
 export const distinct = (values: string[]) => Array.from(new Set(values)).sort();

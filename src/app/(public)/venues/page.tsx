@@ -158,7 +158,7 @@ export default async function Venues({ searchParams }: { searchParams: Promise<F
         <p><strong>{longDay.format(new Date(date))}</strong> · Karachi time</p>
         <Link data-find href={browseUrl("/find", filters)} className="font-bold underline underline-offset-4">Find by time</Link>
       </div>
-      <p className="mb-3 text-sm font-bold">Demo bookings • simulated prices and availability</p>
+      <p className="mb-3 text-sm font-bold">Demo venues show simulated prices and times. <Link href="/list-venue" className="underline">List your venue</Link></p>
       {!listings ? <p role="alert">Couldn’t load venues. <a className="underline" href={browse({ ...filters, venue })}>Try again</a></p>
         : !available.length ? <p className="rounded-2xl bg-white p-5">No open courts for this selection. Try another date or <Link className="underline" href={browse({ date })}>clear filters</Link>.</p>
         : venue ? <div className="space-y-4">{available.map(c => <Court key={c.court_name} court={c} date={date} />)}</div>
