@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { useState } from "react";
 import { localTime, type RecentSearch, type SearchResponse } from "../../lib/ai/search";
 import { price, today } from "../../lib/availability/time";
 import { BookingTime } from "../booking/frame";
@@ -35,6 +36,11 @@ function Criteria({ item }: { item: RecentSearch }) {
 export function Recent({ items, open, edit }: {
   items: RecentSearch[] | null; open: (item: RecentSearch) => void; edit: (text: string) => void;
 }) {
+  const [filter, setFilter] = useState("");
+  const [page, setPage] = useState(0);
+  const filtered = (items ?? []).filter(item => (item.sport + " " + item.area + " " + item.play_date).toLowerCase().includes(filter.trim().toLowerCase()));
+  const last = Math.max(0, Math.ceil(filtered.length / 5) - 1);
+  const activePage = Math.min(page, last);
   if (!items) return <p className={panel}>Recent searches are unavailable.</p>;
   if (!items.length) return null;
   return (
@@ -44,8 +50,10 @@ export function Recent({ items, open, edit }: {
         <span className="rounded-full bg-ice px-3 py-1 text-xs font-bold">Only you</span>
       </div>
       <p className="mt-1 text-sm text-slate-600">Reopen to check current times and prices.</p>
+      <label className="mt-3 block text-sm font-bold">Filter searches<input value={filter} onChange={e => {setFilter(e.target.value);setPage(0);}} placeholder="Sport, area or date" className="mt-1 block min-h-11 w-full rounded-xl border border-navy/20 bg-ice px-3 font-normal" /></label>
+      {!filtered.length && <p className="mt-3 text-sm">No saved searches match this filter.</p>}
       <ul className="mt-3 divide-y divide-navy/10">
-        {items.map(item => (
+        {filtered.slice(activePage * 5, activePage * 5 + 5).map(item => (
           <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-4 last:pb-0">
             <div className="min-w-0">
               <Criteria item={item} />
@@ -59,6 +67,7 @@ export function Recent({ items, open, edit }: {
           </li>
         ))}
       </ul>
+      {last > 0 && <nav aria-label="Search history pages" className="mt-4 flex items-center justify-between gap-2 text-sm"><button className={choice} type="button" disabled={activePage === 0} onClick={() => setPage(activePage-1)}>Previous</button><span>Page {activePage+1} of {last+1}</span><button className={choice} type="button" disabled={activePage === last} onClick={() => setPage(activePage+1)}>Next</button></nav>}
     </section>
   );
 }
@@ -97,6 +106,7 @@ export function Results({ reply, changeArea }: {
       {reply.cards.map(card => (
         <article key={card.href} className={panel}>
           <h3 className="break-words text-lg font-bold">{card.venue} · {card.area}</h3>
+          <p className="mb-1 text-xs font-bold text-slate-600">Demo booking · distance unavailable</p>
           <p className="mb-4 break-words text-sm text-slate-600">{card.court} · {card.sport}</p>
           <BookingTime start={card.start} minutes={card.minutes} />
           <div className="mt-4 rounded-xl bg-ice p-4 text-sm leading-relaxed">

@@ -7,6 +7,6 @@ export function supabaseConfig() {
     url,
     key,
     // All authentication happens on the server. Browser scripts need no tokens.
-    cookieOptions: { httpOnly: true, sameSite: "lax" as const, path: "/" },
+    cookieOptions: { httpOnly: true, secure: process.env.VERCEL === "1" || process.env.APP_URL?.startsWith("https://") === true, sameSite: "lax" as const, path: "/" },
   };
 }

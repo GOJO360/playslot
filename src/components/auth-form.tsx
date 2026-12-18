@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { confirmEmail, register, signIn } from "../lib/auth/actions";
+import { confirmEmail, register, signIn, resendConfirmation } from "../lib/auth/actions";
 import { supabaseConfig } from "../lib/supabase/config";
 import AuthFrame from "./auth-frame";
 
@@ -20,7 +20,7 @@ const forms = {
   },
   confirm: {
     title: "Check your email",
-    subtitle: "Enter the email you registered with and the code from your PlaySlot email.",
+    subtitle: "Open the verification link in your signup browser, or enter your email and the code below.",
     button: "Confirm email",
     error: "That code is invalid or expired. Check your email and try again.",
     action: confirmEmail,
@@ -31,13 +31,13 @@ const field = "mt-2 w-full rounded-xl border border-navy/25 bg-white px-4 py-3 f
 const link = "font-bold underline underline-offset-4";
 
 export type AuthPageProps = {
-  searchParams: Promise<{ next?: string; error?: string; signedOut?: string }>;
+  searchParams: Promise<{ next?: string; error?: string; signedOut?: string; sent?: string }>;
 };
 
 export default async function AuthForm({ mode, searchParams }: AuthPageProps & {
   mode: keyof typeof forms;
 }) {
-  const { next, error, signedOut } = await searchParams;
+  const { next, error, signedOut, sent } = await searchParams;
   const form = forms[mode];
   const login = mode === "login";
   const manager = login && next === "manager";
@@ -50,7 +50,8 @@ export default async function AuthForm({ mode, searchParams }: AuthPageProps & {
         <p role="alert">Sign-in is unavailable. Configure the development Supabase URL and publishable key in .env.local.</p>
       ) : (
         <form action={form.action} className="space-y-5">
-          {error && <p role="alert" className="text-sm text-red-800">{form.error}</p>}
+          {error && <p role="alert" className="text-sm text-red-800">{error === "rate" ? "Too many attempts. Wait a minute and try again." : error === "email" ? "Email cannot be delivered to this address with the current mail configuration." : error === "unconfirmed" ? "Your email still needs confirmation. Open the email or request a fresh code below." : error === "resend" ? "We could not resend your email. Try again later." : error === "link" ? "This link has expired or was opened in a different browser. Use your code or request a fresh email." : form.error}</p>}
+          {sent === "1" && <p role="status">Check your inbox and spam folder for the confirmation email. Use its link or code.</p>}
           {login && signedOut === "1" && <p role="status">You’re signed out.</p>}
           {next && <input type="hidden" name="next" value={next} />}
           <label className="block font-semibold">
@@ -76,10 +77,15 @@ export default async function AuthForm({ mode, searchParams }: AuthPageProps & {
           </button>
         </form>
       )}
+            {configured && mode === "confirm" && <form action={resendConfirmation} className="space-y-3 border-t pt-4">
+        {next && <input type="hidden" name="next" value={next} />}
+        <label className="block text-sm font-semibold">Email to resend<input name="email" type="email" autoComplete="email" required className={field} /></label>
+        <button className="w-full rounded-full border border-navy/25 px-4 py-3 font-bold">Resend confirmation email</button>
+      </form>}
       <div className="space-y-3 text-center text-sm">
         {login ? (
           <>
-            <p>New to PlaySlot? <Link className={link} href={"/register" + suffix}>Create account</Link></p>
+            <p><Link className={link} href="/auth/recover">Forgot password?</Link></p><p>New to PlaySlot? <Link className={link} href={"/register" + suffix}>Create account</Link></p>
             <p><Link className={link} href={"/auth/confirm" + suffix}>I have a confirmation code</Link></p>
           </>
         ) : <Link className={link} href={"/login" + suffix}>Back to sign in</Link>}

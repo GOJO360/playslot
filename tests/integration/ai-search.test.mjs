@@ -213,7 +213,7 @@ test("Ask PlaySlot with mocked Gemini, real Auth and the seeded booking projecti
     assert.equal(own.data.user_id, data.user.id);
     assert.equal(own.data.outcome, "matches");
     assert.equal(own.data.result_count, 1);
-    assert.equal(own.data.prompt_version, 3);
+    assert.equal(own.data.prompt_version, 4);
     assert.equal(own.data.model, "gemini-3.5-flash-lite");
     assert.doesNotMatch(JSON.stringify(own.data), /Ali|Sara|tomorrow|windows|query|slot_ref/);
     const foreign = await manager.from("search_history").select("*").eq("id", saved.id);

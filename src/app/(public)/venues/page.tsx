@@ -1,5 +1,8 @@
 import Link from "next/link";
 import PageEffects from "../../../components/page-effects";
+import { directory } from "../../../lib/availability/directory";
+import { browseUrl, sameSport, sports as allSports } from "../../../lib/availability/proximity";
+import { DirectoryCards } from "../../../components/directory";
 import { catalogue, type Listing } from "../../../lib/availability/browse";
 import { clock, price, today, validDay, dayOffset } from "../../../lib/availability/time";
 import { durations, requestUrl } from "../../../lib/bookings/links";
@@ -102,16 +105,16 @@ export default async function Venues({ searchParams }: { searchParams: Promise<F
   const params = await searchParams;
   const now = today();
   const date = validDay(params.date) && params.date >= now ? params.date : dayOffset(now, 1);
-  const listings = await catalogue(date);
+  const [listings, directoryRows] = await Promise.all([catalogue(date), directory()]);
   const all = listings ?? [];
-  const sports = unique(all.filter(c => !params.venue || c.listing_ref === params.venue).map(c => c.sport));
-  const areas = unique(all.map(c => c.area));
+  const sports = unique([...allSports, ...all.filter(c => !params.venue || c.listing_ref === params.venue).map(c => c.sport)]);
+  const areas = unique([...all.map(c => c.area), ...(directoryRows ?? []).map(v => v.area)]);
   const sport = typeof params.sport === "string" ? params.sport : "";
   const area = typeof params.area === "string" ? params.area : "";
   const venue = typeof params.venue === "string" ? params.venue : "";
   const selected = all.find(c => c.listing_ref === venue);
   const filters = { date, sport, area };
-  const available = all.filter(c => c.starts.length && (!sport || c.sport === sport) &&
+  const available = all.filter(c => c.starts.length && (!sport || sameSport(c.sport, sport)) &&
     (!area || c.area === area) && (!venue || c.listing_ref === venue));
   const groups = new Map<string, Listing[]>();
   for (const c of available) {
@@ -153,14 +156,16 @@ export default async function Venues({ searchParams }: { searchParams: Promise<F
       </section>
       <div className="my-5 flex flex-wrap items-center justify-between gap-3 text-sm">
         <p><strong>{longDay.format(new Date(date))}</strong> · Karachi time</p>
-        <Link data-find href={"/find?date=" + date} className="font-bold underline underline-offset-4">Find by time</Link>
+        <Link data-find href={browseUrl("/find", filters)} className="font-bold underline underline-offset-4">Find by time</Link>
       </div>
+      <p className="mb-3 text-sm font-bold">Demo bookings • simulated prices and availability</p>
       {!listings ? <p role="alert">Couldn’t load venues. <a className="underline" href={browse({ ...filters, venue })}>Try again</a></p>
         : !available.length ? <p className="rounded-2xl bg-white p-5">No open courts for this selection. Try another date or <Link className="underline" href={browse({ date })}>clear filters</Link>.</p>
         : venue ? <div className="space-y-4">{available.map(c => <Court key={c.court_name} court={c} date={date} />)}</div>
         : <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{Array.from(groups, ([ref, courts]) =>
           <VenueCard key={ref} courts={courts} href={browse({ ...filters, venue: ref })} />)}</ul>}
-      <PageEffects key={browse({ ...filters, venue })} findHref={"/find?date=" + date} />
+      {!venue && <DirectoryCards venues={directoryRows} sport={sport} area={area} />}
+      <PageEffects key={browse({ ...filters, venue })} findHref={browseUrl("/find", filters)} />
     </main>
   );
 }

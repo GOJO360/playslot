@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { dayOffset, today } from "../lib/availability/time";
+import { browseUrl } from "../lib/availability/proximity";
 import { calendarUrl } from "../lib/availability/manager";
 
 export const panel = "rounded-3xl border border-navy/10 bg-white p-5 sm:p-6";
@@ -11,7 +12,7 @@ const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "
 const longDay = new Intl.DateTimeFormat("en-GB", { dateStyle: "full", timeZone: "UTC" });
 export const findUrl = (day: string) => "/find?date=" + day;
 
-export function CalendarHeader({ date, venue, court, title }: DayProps & { title: string }) {
+export function CalendarHeader({ date, venue, court, title, filters }: DayProps & { title: string; filters?: { sports: string[]; areas: string[]; sport: string; area: string } }) {
   const now = today();
   const first = date >= now && date <= dayOffset(now, 6) ? now : date;
   // Keep all seven links within the supported four-digit year range.
@@ -53,11 +54,15 @@ export function CalendarHeader({ date, venue, court, title }: DayProps & { title
             <h1 className="mb-2 mt-3 break-words text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>
             <p className="text-sm text-slate-300">{longDay.format(new Date(date))} · PKT</p>
           </div>
-          <form method="get" className="flex w-full gap-2 sm:w-auto">
+          <form method="get" className={filters ? "grid w-full items-end gap-2 sm:grid-cols-4" : "flex w-full gap-2 sm:w-auto"}>
             {venue && <input type="hidden" name="venue" value={venue} />}
             {court && <input type="hidden" name="court" value={court} />}
-            <input key={date} id="find-day" data-find type="date" name="date" aria-label="Calendar date" required defaultValue={date}
-              min={now} max="9999-12-31" className="min-w-0 flex-1 rounded-xl bg-white px-3 text-navy" />
+            {filters && <>
+              <label className="text-sm font-bold">Sport<select name="sport" defaultValue={filters.sport} className="mt-1 min-h-11 w-full rounded-xl bg-white px-2 text-navy"><option value="">All sports</option>{filters.sports.map(s => <option key={s}>{s}</option>)}</select></label>
+              <label className="text-sm font-bold">Area<select name="area" defaultValue={filters.area} className="mt-1 min-h-11 w-full rounded-xl bg-white px-2 text-navy"><option value="">All areas</option>{filters.areas.map(a => <option key={a}>{a}</option>)}</select></label>
+            </>}
+            <label className="min-w-0 text-sm font-bold"><span className={filters ? "block mb-1" : "sr-only"}>Date</span><input key={date} id="find-day" data-find type="date" name="date" aria-label="Calendar date" required defaultValue={date}
+              min={now} max="9999-12-31" className="min-h-11 min-w-0 w-full flex-1 rounded-xl bg-white px-3 text-navy" /></label>
             <button className={primary}>View</button>
           </form>
         </div>
@@ -66,7 +71,7 @@ export function CalendarHeader({ date, venue, court, title }: DayProps & { title
             const day = dayOffset(start, i);
             const selected = day === date;
             return (
-              <Link key={day} href={venue ? calendarUrl(venue, day, court) : findUrl(day)}
+              <Link key={day} href={venue ? calendarUrl(venue, day, court) : browseUrl("/find", { date: day, sport: filters?.sport, area: filters?.area })}
                 prefetch={false} aria-current={selected ? "date" : undefined} aria-label={longDay.format(new Date(day))}
                 className={"rounded-xl py-2 text-center " + (selected ? "bg-lime text-navy" : "bg-white/10 hover:bg-white/20")}>
                 <span className="block text-[11px] sm:text-sm">{weekday.format(new Date(day))}</span>

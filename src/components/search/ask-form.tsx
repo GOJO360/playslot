@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { distinctRecent, type RecentSearch, type SearchResponse } from "../../lib/ai/search";
 import { Recent, Results, editable, link, panel } from "./summary";
+import { NearbyDirectory } from "./nearby";
+import type { DirectoryVenue } from "../../lib/availability/proximity";
 
 const examples = {
   English: "Padel in Gulberg tomorrow for 60 minutes. Ali is free 6–8 pm and Sara 7–9 pm. Max PKR 3,000 total.",
@@ -12,7 +14,7 @@ const examples = {
 
 type Command = { query: string; continuation?: string } | { searchId: string; area?: string };
 
-export default function AskForm({ initialHistory, romanFirst }: { initialHistory: RecentSearch[] | null; romanFirst: boolean }) {
+export default function AskForm({ initialHistory, romanFirst, venues }: { initialHistory: RecentSearch[] | null; romanFirst: boolean; venues: DirectoryVenue[] | null }) {
   const options = Object.entries(examples);
   if (romanFirst) options.reverse();
   const [history, setHistory] = useState(initialHistory);
@@ -139,6 +141,7 @@ export default function AskForm({ initialHistory, romanFirst }: { initialHistory
         {!busy && !problem && reply?.kind === "results" &&
           <Results reply={reply} changeArea={area => run({ searchId: reply.saved.id, area })} />}
       </section>
+      <NearbyDirectory venues={venues} criteria={reply?.kind === "results" ? reply.saved : undefined} />
       <Recent items={history} open={item => run({ searchId: item.id })} edit={edit} />
     </fieldset>
   );

@@ -1,3 +1,4 @@
+import { sameSport, anyArea } from "../availability/proximity";
 import type { Extraction } from "./provider";
 import type { OpenSlot } from "../availability/browse";
 import { clock, searchDay } from "../availability/time";
@@ -67,7 +68,7 @@ const normalize = (s: string) => s.trim().replace(/\s+/g, " ").toLowerCase();
 function eligibleTotal(criteria: Criteria, row: OpenSlot) {
   const { minutes, start, end, budget } = criteria;
   // booking_options already checks contiguous open blocks on this court.
-  if (row.max_minutes < minutes || normalize(row.sport) !== normalize(criteria.sport)) return null;
+  if (row.max_minutes < minutes || !sameSport(row.sport, criteria.sport)) return null;
   const from = minute(clock(row.starts_at));
   const total = row.price_pkr * (minutes / 30);
   if (from === null || from < start || from + minutes > end || (budget !== null && total > budget)) return null;
@@ -78,7 +79,7 @@ export function matches(criteria: Criteria, rows: OpenSlot[]) {
   const { day, minutes } = criteria;
   const cards = [];
   for (const row of rows) {
-    if (normalize(row.area) !== normalize(criteria.area)) continue;
+    if (!anyArea(criteria.area) && normalize(row.area) !== normalize(criteria.area)) continue;
     const total = eligibleTotal(criteria, row);
     if (total === null) continue;
     cards.push({
@@ -119,7 +120,7 @@ export function distinctRecent(items: RecentSearch[]) {
     const key = JSON.stringify([normalize(item.sport), normalize(item.area), item.play_date,
       item.start_minute, item.end_minute, item.duration_minutes, item.max_total_pkr]);
     if (!latest.has(key)) latest.set(key, item);
-    if (latest.size === 5) break;
+    if (latest.size === 50) break;
   }
   return [...latest.values()];
 }

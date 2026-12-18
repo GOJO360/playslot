@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BookingFrame, BookingTime } from "../../../../components/booking/frame";
 import Notice from "../../../../components/booking/notice";
+import { browseUrl } from "../../../../lib/availability/proximity";
 import { findUrl, panel, primary } from "../../../../components/calendar";
 import { requireAccount } from "../../../../lib/auth/access";
 import { openSlots } from "../../../../lib/availability/browse";
@@ -22,10 +23,11 @@ export default async function Review({ searchParams }: { searchParams: Promise<P
   await requireAccount("account", requestUrl(date, slot, minutes));
   const options = await openSlots(date);
   const choice = options?.find(o => o.slot_ref === slot && o.max_minutes >= minutes);
+  const back = choice ? browseUrl("/find", { date, sport: choice.sport, area: choice.area }) : findUrl(date);
   const key = uuid(params.key) && notice === "failed" ? params.key : randomUUID();
 
   return (
-    <BookingFrame findHref={findUrl(date)} title="Review request" subtitle="The venue must approve your request. Until then, this time stays open to other players.">
+    <BookingFrame findHref={back} title="Review request" subtitle="The venue must approve your request. Until then, this time stays open to other players.">
       <Notice code={notice} />
       {choice ? (
         <section className={panel}>
@@ -54,7 +56,7 @@ export default async function Review({ searchParams }: { searchParams: Promise<P
         </p>
       )}
       <div className="mt-6 flex justify-center gap-5 text-sm font-bold underline underline-offset-4">
-        <Link href={findUrl(date)} prefetch={false}>Change time</Link>
+        <Link href={back} prefetch={false}>Change time</Link>
         <Link href="/bookings" prefetch={false}>My bookings</Link>
       </div>
     </BookingFrame>

@@ -19,6 +19,7 @@ port = 54324
 [auth]
 enabled = true
 site_url = "http://localhost:3000"
+additional_redirect_urls = ["http://localhost:3000/auth/callback**", "http://127.0.0.1:3000/auth/callback**"]
 enable_signup = true
 minimum_password_length = 8
 jwt_expiry = 3600
@@ -34,3 +35,7 @@ otp_expiry = 3600
 [auth.email.template.confirmation]
 subject = "Confirm your PlaySlot account"
 content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.recovery]
+subject = "Reset your PlaySlot password"
+content_path = "./supabase/templates/recovery.html"

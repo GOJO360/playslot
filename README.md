@@ -1,5 +1,7 @@
 # PlaySlot
 
+**[Live app](https://playslot-ten.vercel.app/)** | [Private GitHub](https://github.com/GOJO360/playslot) | [Release and operator notes](docs/RELEASE.md)
+
 Browse venues is the main public flow. Compare indoor courts by sport, area, Karachi date and price per half hour. Open a venue, pick a duration and sign in to review the total. The venue manager must approve a submitted request. Ask PlaySlot and the manual time list remain available.
 
 ## Local setup
@@ -132,3 +134,13 @@ npm start
 ```
 
 At 360 px and desktop width, follow **How it works** and open **See an example**. Escape or the close button should dismiss the dialog.
+
+## Submission release: Lahore directory and authentication
+
+Apply [the directory migration](supabase/migrations/20261218000100_lahore_directory.sql) after the marketplace migration. The 21 real directory listings are informational only; the existing five demo venues have simulated pricing and time slots. 16 directory entries have coordinates; the other five provide address-based directions. Ask PlaySlot location permission is optional and browser-only. Read [operator and security notes](docs/RELEASE.md) for hosted auth, SMTP, evaluator access and evidence limits.
+
+Run `node --test tests/unit/*.test.mjs` for fixed-clock and location tests. Apply `tests/integration/directory.sql` against the local database for public read and write-denial checks. Configure APP_URL for the actual site origin.
+
+## Credits and AI assistance
+
+PlaySlot is a semester AI project. Saad Wasim directed the project scope, reviewed milestones and approved deployment; ChatGPT/Codex assisted architecture, implementation, testing, directory research, generated representative imagery and documentation. Gemini powers runtime extraction; optionally OpenAI backs it up. The venue directory sources are linked in the migration and on each listing. See the course AI declaration and evaluation materials. No real-user study results are claimed without consented evidence.

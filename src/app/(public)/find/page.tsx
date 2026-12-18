@@ -2,7 +2,9 @@ import Link from "next/link";
 import PageEffects from "../../../components/page-effects";
 import Notice from "../../../components/booking/notice";
 import { durations, requestUrl } from "../../../lib/bookings/links";
-import { redirect } from "next/navigation";
+import { directory } from "../../../lib/availability/directory";
+import { browseUrl, distinct, sameSport, sports } from "../../../lib/availability/proximity";
+import { DirectoryCards } from "../../../components/directory";
 import { CalendarHeader, panel } from "../../../components/calendar";
 import { openSlots } from "../../../lib/availability/browse";
 import { clock, price, today, validDay } from "../../../lib/availability/time";
@@ -10,20 +12,22 @@ import { clock, price, today, validDay } from "../../../lib/availability/time";
 export const metadata = { title: "Open slots | PlaySlot" };
 
 export default async function FindPage({ searchParams }: {
-  searchParams: Promise<{ date?: string; notice?: string }>;
+  searchParams: Promise<{ date?: string; notice?: string; sport?: string; area?: string }>;
 }) {
-  const { date: requested, notice } = await searchParams;
-  const date = requested ?? today();
-  if (!validDay(date)) redirect("/find");
-  const slots = await openSlots(date);
+  const { date: requested, notice, sport: s, area: a } = await searchParams;
+  const date = validDay(requested) && requested >= today() ? requested : today();
+  const sport = typeof s === "string" ? s : "", area = typeof a === "string" ? a : "";
+  const [all, venues] = await Promise.all([openSlots(date), directory()]);
+  const slots = all?.filter(row => (!sport || sameSport(row.sport, sport)) && (!area || row.area === area)) ?? null;
+  const filters = { sport, area, sports: distinct([...sports, ...(all ?? []).map(row => row.sport), ...(sport ? [sport] : [])]), areas: distinct([...(venues ?? []).map(v=>v.area), ...(all ?? []).map(row=>row.area), ...(area ? [area] : [])]) };
 
   return (
     <main className="mx-auto max-w-5xl px-4 pb-24 sm:px-7">
-      <CalendarHeader date={date} title="Find an open slot" />
+      <CalendarHeader date={date} title="Find a slot" filters={filters} />
       <Notice code={notice} />
-      <Link href={"/venues?date=" + date} className="mb-5 inline-block text-sm font-bold underline underline-offset-4">Browse venues</Link>
+      <Link href={browseUrl("/venues", { date, sport, area })} className="mb-5 inline-block text-sm font-bold underline underline-offset-4">Browse venues</Link>
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-xl font-bold tracking-tight">Open slots{slots && " (" + slots.length + ")"}</h2>
+        <h2 className="text-xl font-bold tracking-tight">Demo open slots{slots && " (" + slots.length + ")"}</h2>
         <p className="text-sm text-slate-600">Choose a duration · Total price in PKR</p>
       </div>
       {!slots ? (
@@ -55,7 +59,8 @@ export default async function FindPage({ searchParams }: {
           ))}
         </ul>
       )}
-      <PageEffects key={date} findHref="#find-day" />
+      <DirectoryCards venues={venues} sport={sport} area={area} />
+      <PageEffects key={browseUrl("/find", { date, sport, area })} findHref="#find-day" />
     </main>
   );
 }
