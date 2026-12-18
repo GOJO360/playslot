@@ -12,7 +12,7 @@ export function requestUrl(date: string, slot: string, minutes: number) {
 // Rebuild only known local targets. Never redirect to an arbitrary form value.
 export function loginTarget(value: unknown) {
   if (value === "manager") return "/manager";
-  if (value === "/list-venue" || value === "/bookings" || value === "/ask") return value;
+  if (value === "/admin" || value === "/list-venue" || value === "/bookings" || value === "/ask") return value;
   if (typeof value === "string" && value.startsWith("/bookings/request?")) {
     const params = new URLSearchParams(value.split("?")[1]);
     const date = params.get("date");
