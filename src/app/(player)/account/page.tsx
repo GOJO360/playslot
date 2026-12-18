@@ -80,7 +80,7 @@ export default async function AccountPage({ searchParams }: {
           <Link href="/bookings" prefetch={false} className="py-2 underline underline-offset-4 sm:ml-2">My bookings</Link>
         </div>
       }>
-      {reviewer.data === true && <Link href="/admin" className={primary}>Review venue applications</Link>}
+      {!reviewer.error && reviewer.data === true && <Link href="/admin" prefetch={false} className={primary}>Review venue applications</Link>}
       {params.access === "review" && <p role="alert" className={panel}>Venue review requires platform approval.</p>}
       {params.access === "denied" && !manager && (
         <p role="alert" className={panel}>Manager access requires a venue assignment.</p>
