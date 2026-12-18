@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import Platform from "./platform";
 import { requireAccount } from "../../lib/auth/access";
 import { field, panel, primary } from "../../components/calendar";
 import { uuid } from "../../lib/bookings/links";
 
-export const metadata = { title: "Venue review | PlaySlot" };
+export const metadata = { title: "Administration | PlaySlot" };
 
 const PAGE_SIZE = 10;
 const STATUSES = ["all_open", "pending", "info_requested"] as const;
@@ -154,19 +155,23 @@ const notices: Record<string, { tone: string; text: string }> = {
 export default async function Admin({
   searchParams,
 }: {
-  searchParams: Promise<{ notice?: string; page?: string; status?: string }>;
+  searchParams: Promise<{ notice?: string; change?: string; page?: string; status?: string }>;
 }) {
   const db = await reviewer();
   const params = await searchParams;
   const filter = safeFilter(params.status);
   const page = safePage(params.page);
 
-  const { data, error } = await db.rpc("owner_queue_page", {
-    p_page: page,
-    p_page_size: PAGE_SIZE,
-    p_status: filter,
-  });
+  const [{ data, error }, adminCheck] = await Promise.all([
+    db.rpc("owner_queue_page", {
+      p_page: page,
+      p_page_size: PAGE_SIZE,
+      p_status: filter,
+    }),
+    db.rpc("is_platform_admin"),
+  ]);
 
+  const isSuperAdmin = !adminCheck.error && adminCheck.data === true;
   const rows: Application[] = (data ?? []) as Application[];
   const totalCount = rows.length > 0 ? Number(rows[0].total_count) : 0;
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
@@ -184,17 +189,25 @@ export default async function Admin({
       </nav>
 
       <header className="rounded-3xl bg-navy p-5 text-white sm:p-7">
-        <p className="text-xs font-bold uppercase tracking-widest text-lime">Platform reviewer queue</p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight">Venue applications</h1>
+        <p className="text-xs font-bold uppercase tracking-widest text-lime">
+          {isSuperAdmin ? "Platform super admin & reviewer console" : "Platform reviewer queue"}
+        </p>
+        <h1 className="mt-2 text-3xl font-bold tracking-tight">
+          {isSuperAdmin ? "Administration" : "Venue applications"}
+        </h1>
         <p className="mt-2 text-sm leading-relaxed text-ice">
           Oldest open applications first. Humans verify location, original photos, business contact, and booking authority.
           Never collect CNICs or send personal documents to an AI model. Do not contact businesses without explicit approval.
         </p>
         <p className="mt-3 rounded-2xl border border-white/15 bg-white/10 px-4 py-2.5 text-xs leading-relaxed text-ice">
-          Security notice: Enable multi-factor authentication (MFA) on every reviewer account before broad rollout.
-          Reviewer privileges are granted or revoked by operators in SQL Editor only.
+          Security notice: Enable multi-factor authentication (MFA) on every admin and reviewer account before broad rollout.
+          Super Admin privileges are granted or revoked by operators in SQL Editor only.
         </p>
       </header>
+
+      {isSuperAdmin && <Platform status={params.change} />}
+
+      {isSuperAdmin && <h2 className="pt-2 text-2xl font-bold">Venue applications</h2>}
 
       <div className="flex flex-wrap items-center justify-between gap-3" role="navigation" aria-label="Filter applications">
         <div className="flex flex-wrap gap-2 text-sm font-bold">

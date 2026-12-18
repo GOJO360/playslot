@@ -56,13 +56,16 @@ export default async function AccountPage({ searchParams }: {
   searchParams: Promise<{ access?: string; error?: string }>;
 }) {
   const { user, supabase, venues } = await requireAccount("account");
-  const [params, profile, confirmed, pending, reviewer] = await Promise.all([
+  const [params, profile, confirmed, pending, reviewer, platformAdmin] = await Promise.all([
     searchParams,
     supabase.from("profiles").select("display_name, ask_language, created_at").eq("id", user.id).single(),
     upcoming(supabase, "confirmed"), upcoming(supabase, "pending"),
     supabase.rpc("can_review"),
+    supabase.rpc("is_platform_admin"),
   ]);
   const manager = venues.length > 0;
+  const isSuperAdmin = !platformAdmin.error && platformAdmin.data === true;
+  const isReviewer = !reviewer.error && reviewer.data === true;
   const name = profile.data?.display_name;
   const empty = confirmed?.count === 0 && pending?.count === 0;
 
@@ -80,7 +83,11 @@ export default async function AccountPage({ searchParams }: {
           <Link href="/bookings" prefetch={false} className="py-2 underline underline-offset-4 sm:ml-2">My bookings</Link>
         </div>
       }>
-      {!reviewer.error && reviewer.data === true && <Link href="/admin" prefetch={false} className={primary}>Review venue applications</Link>}
+      {(isSuperAdmin || isReviewer) && (
+        <Link href="/admin" prefetch={false} className={primary}>
+          {isSuperAdmin ? "Platform administration" : "Review venue applications"}
+        </Link>
+      )}
       {params.access === "review" && <p role="alert" className={panel}>Venue review requires platform approval.</p>}
       {params.access === "denied" && !manager && (
         <p role="alert" className={panel}>Manager access requires a venue assignment.</p>
