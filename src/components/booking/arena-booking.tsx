@@ -4,17 +4,73 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, useTransition } from "react";
 import type { Listing } from "../../lib/availability/browse";
-import { clock, price } from "../../lib/availability/time";
+import { price } from "../../lib/availability/time";
 import { durations, requestUrl } from "../../lib/bookings/links";
 import {
   buildDateStrip,
   buildTimelineAxis,
+  formatClock12,
   groupSlotsByPeriod,
   intervalDetails,
   isSlotValidForDuration,
   isTickInSelectedInterval,
   totalPricePkr,
 } from "../../lib/bookings/arena";
+
+function ArenaHeaderGraphic({ sport }: { sport: string }) {
+  const s = sport.toLowerCase();
+  return (
+    <svg
+      viewBox="0 0 600 220"
+      className="pointer-events-none absolute inset-y-0 right-0 -z-10 h-full w-auto opacity-15"
+      aria-hidden="true"
+    >
+      {s.includes("cricket") ? (
+        <>
+          <rect x="110" y="22" width="430" height="176" rx="10" fill="none" stroke="white" strokeWidth="2" />
+          <rect x="210" y="68" width="230" height="84" fill="none" stroke="#BCEB52" strokeWidth="2" />
+          <line x1="245" y1="68" x2="245" y2="152" stroke="#BCEB52" strokeWidth="2.5" />
+          <line x1="405" y1="68" x2="405" y2="152" stroke="#BCEB52" strokeWidth="2.5" />
+          <circle cx="325" cy="110" r="64" fill="none" stroke="white" strokeWidth="1.5" strokeDasharray="6 6" />
+        </>
+      ) : s.includes("futsal") ? (
+        <>
+          <rect x="65" y="18" width="490" height="184" fill="none" stroke="white" strokeWidth="2" />
+          <line x1="310" y1="18" x2="310" y2="202" stroke="white" strokeWidth="2" />
+          <circle cx="310" cy="110" r="42" fill="none" stroke="#BCEB52" strokeWidth="2.5" />
+          <path d="M65 56h72v108H65M555 56h-72v108h72" fill="none" stroke="white" strokeWidth="2" />
+          <circle cx="310" cy="110" r="4" fill="#BCEB52" />
+        </>
+      ) : s.includes("badminton") ? (
+        <>
+          <rect x="75" y="20" width="470" height="180" fill="none" stroke="white" strokeWidth="2" />
+          <line x1="310" y1="20" x2="310" y2="200" stroke="#BCEB52" strokeWidth="3" strokeDasharray="6 4" />
+          <line x1="75" y1="42" x2="545" y2="42" stroke="white" strokeWidth="1.2" />
+          <line x1="75" y1="178" x2="545" y2="178" stroke="white" strokeWidth="1.2" />
+          <line x1="230" y1="20" x2="230" y2="200" stroke="white" strokeWidth="1.5" />
+          <line x1="390" y1="20" x2="390" y2="200" stroke="white" strokeWidth="1.5" />
+          <line x1="75" y1="110" x2="230" y2="110" stroke="white" strokeWidth="1.2" />
+          <line x1="390" y1="110" x2="545" y2="110" stroke="white" strokeWidth="1.2" />
+        </>
+      ) : s.includes("table") ? (
+        <>
+          <rect x="120" y="34" width="380" height="152" rx="6" fill="none" stroke="white" strokeWidth="2.2" />
+          <line x1="310" y1="24" x2="310" y2="196" stroke="#BCEB52" strokeWidth="3" />
+          <line x1="120" y1="110" x2="500" y2="110" stroke="white" strokeWidth="1.5" />
+        </>
+      ) : (
+        <>
+          <rect x="60" y="18" width="510" height="184" fill="none" stroke="white" strokeWidth="2" />
+          <line x1="315" y1="18" x2="315" y2="202" stroke="#BCEB52" strokeWidth="3" />
+          <line x1="180" y1="18" x2="180" y2="202" stroke="white" strokeWidth="1.5" />
+          <line x1="450" y1="18" x2="450" y2="202" stroke="white" strokeWidth="1.5" />
+          <line x1="180" y1="110" x2="450" y2="110" stroke="white" strokeWidth="1.5" />
+          <circle cx="315" cy="110" r="34" fill="none" stroke="#BCEB52" strokeWidth="1.5" strokeDasharray="5 5" />
+        </>
+      )}
+    </svg>
+  );
+}
 
 type Props = {
   venueName: string;
@@ -38,6 +94,7 @@ export default function ArenaBooking({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const stripRef = useRef<HTMLDivElement>(null);
+  const timelineRef = useRef<HTMLDivElement>(null);
 
   const [duration, setDuration] = useState<number>(60);
   const [selectedCourtName, setSelectedCourtName] = useState<string>(courts[0]?.court_name ?? "");
@@ -97,7 +154,7 @@ export default function ArenaBooking({
       if (replacement) {
         setSelectedSlotRef(replacement.slot_ref);
         setStatusMessage(
-          `Updated to ${clock(replacement.starts_at)} PKT — the previous slot didn't have ${nextDuration} consecutive open minutes.`,
+          `Updated to ${formatClock12(replacement.starts_at)} PKT — the previous slot didn't have ${nextDuration} consecutive open minutes.`,
         );
       } else {
         setSelectedSlotRef(null);
@@ -118,6 +175,10 @@ export default function ArenaBooking({
     stripRef.current?.scrollBy({ left: dir * 260, behavior: "smooth" });
   }
 
+  function scrollTimeline(dir: -1 | 1) {
+    timelineRef.current?.scrollBy({ left: dir * 280, behavior: "smooth" });
+  }
+
   const activeGroups = useMemo(
     () => (activeCourt ? groupSlotsByPeriod(activeCourt.starts) : []),
     [activeCourt],
@@ -134,54 +195,45 @@ export default function ArenaBooking({
     : null;
 
   return (
-    <div className="space-y-6 pb-20 md:pb-8">
-      {/* 1. PREMIUM ARENA VENUE HEADER */}
-      <section className="relative isolate overflow-hidden rounded-[28px] bg-navy p-5 text-white sm:p-8">
-        <svg
-          viewBox="0 0 600 220"
-          className="pointer-events-none absolute inset-y-0 right-0 -z-10 h-full w-auto opacity-15"
-          aria-hidden="true"
-        >
-          <rect x="60" y="18" width="510" height="184" fill="none" stroke="white" strokeWidth="2" />
-          <line x1="315" y1="18" x2="315" y2="202" stroke="#BCEB52" strokeWidth="3" />
-          <line x1="180" y1="18" x2="180" y2="202" stroke="white" strokeWidth="1.5" />
-          <line x1="450" y1="18" x2="450" y2="202" stroke="white" strokeWidth="1.5" />
-          <line x1="180" y1="110" x2="450" y2="110" stroke="white" strokeWidth="1.5" />
-          <circle cx="315" cy="110" r="34" fill="none" stroke="#BCEB52" strokeWidth="1.5" strokeDasharray="5 5" />
-        </svg>
+    <div className="space-y-4 pb-24 sm:space-y-6 md:pb-8">
+      {/* 1. PREMIUM ARENA VENUE HEADER (compact on mobile, editorial on desktop) */}
+      <section className="relative isolate overflow-hidden rounded-[24px] bg-navy p-4 text-white sm:rounded-[28px] sm:p-7">
+        <ArenaHeaderGraphic sport={courts[0]?.sport ?? "Padel"} />
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <Link
             href={backHref}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-white/20"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-bold text-white hover:bg-white/20"
           >
             ← All venues
           </Link>
-          <span className="inline-flex items-center gap-2 rounded-full bg-lime/20 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-lime">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-lime/20 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-lime sm:px-3 sm:text-[11px]">
             <span className="h-1.5 w-1.5 rounded-full bg-lime" aria-hidden="true" />
             Demo live slots · Approval required
           </span>
         </div>
 
-        <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
+        <div className="mt-3 flex flex-wrap items-end justify-between gap-3 sm:mt-5 sm:gap-4">
           <div className="max-w-2xl">
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-lime">
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-lime sm:text-xs">
               {area} · {sportsList.join(" · ")}
             </p>
-            <h1 className="mt-1.5 break-words font-display text-3xl font-bold tracking-tight sm:text-5xl">
+            <h1 className="mt-1 break-words font-display text-2xl font-bold tracking-tight sm:text-4xl lg:text-5xl">
               {venueName}
             </h1>
-            <p className="mt-2.5 text-sm leading-relaxed text-slate-200">
+            <p className="mt-2 hidden text-sm leading-relaxed text-slate-200 sm:block">
               Select your date, session length, and court interval below. Prices update live in PKR and are confirmed by the venue manager.
             </p>
           </div>
           {courts.length > 0 && (
-            <div className="rounded-2xl border border-white/15 bg-white/10 px-4 py-3 text-right backdrop-blur-sm">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-300">Starting rate</p>
-              <p className="mt-0.5 font-display text-xl font-bold tabular-nums text-lime">
+            <div className="flex w-full items-center justify-between rounded-2xl border border-white/15 bg-white/10 px-3.5 py-2 text-left backdrop-blur-sm sm:block sm:w-auto sm:px-4 sm:py-3 sm:text-right">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-300">
+                From <span className="sm:hidden">· {courts.length} {courts.length === 1 ? "court" : "courts"}</span>
+              </p>
+              <p className="font-display text-lg font-bold tabular-nums text-lime sm:mt-0.5 sm:text-xl">
                 {price(minRate)} <span className="text-xs font-semibold text-white">/ 30 min</span>
               </p>
-              <p className="text-[11px] text-slate-300">
+              <p className="hidden text-[11px] text-slate-300 sm:block">
                 {courts.length} {courts.length === 1 ? "court" : "courts"} open · Asia/Karachi (PKT)
               </p>
             </div>
@@ -324,12 +376,12 @@ export default function ArenaBooking({
           </p>
         </section>
       ) : (
-        <div className="grid items-start gap-6 lg:grid-cols-12">
-          {/* LEFT 8 COLS: DESKTOP TIMELINE OR SINGLE-COURT GRID + MOBILE SMART PICKER */}
-          <div className="min-w-0 space-y-5 lg:col-span-8">
+        <div className="grid items-start gap-5 lg:grid-cols-12">
+          {/* LEFT 8/9 COLS: DESKTOP TIMELINE OR SINGLE-COURT GRID + MOBILE SMART PICKER */}
+          <div className="min-w-0 space-y-5 lg:col-span-8 xl:col-span-9">
             {/* DESKTOP INTERACTIVE COURT TIMELINE (MULTI-COURT) */}
             {isMultiCourt && (
-              <section className="hidden rounded-3xl border border-navy/10 bg-white p-6 md:block" aria-label="Interactive court availability timeline">
+              <section className="hidden rounded-3xl border border-navy/10 bg-white p-5 sm:p-6 md:block" aria-label="Interactive court availability timeline">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-500">
@@ -337,37 +389,58 @@ export default function ArenaBooking({
                     </p>
                     <h2 className="font-display text-xl font-bold text-navy">Choose a court &amp; start time</h2>
                   </div>
-                  <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-600">
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="h-3 w-3 rounded border border-navy/25 bg-white" /> Available
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="h-3 w-3 rounded bg-lime ring-1 ring-navy/30" /> Selected ({duration}m)
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="h-3 w-3 rounded bg-slate-200" /> Unavailable / Reserved
-                    </span>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-2.5 text-[11px] font-semibold text-slate-600">
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="h-3 w-3 rounded border border-navy/25 bg-white" /> Open
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="h-3 w-3 rounded bg-lime ring-1 ring-navy/30" /> Selected ({duration}m)
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="h-3 w-3 rounded bg-slate-200" /> Unavailable
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => scrollTimeline(-1)}
+                        aria-label="Scroll timeline to earlier times"
+                        className="inline-flex h-8 items-center rounded-full border border-navy/15 bg-ice px-2.5 text-xs font-bold text-navy hover:border-navy"
+                      >
+                        ‹ Earlier
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => scrollTimeline(1)}
+                        aria-label="Scroll timeline to later times"
+                        className="inline-flex h-8 items-center rounded-full border border-navy/15 bg-ice px-2.5 text-xs font-bold text-navy hover:border-navy"
+                      >
+                        Later ›
+                      </button>
+                    </div>
                   </div>
                 </div>
 
-                <div className="mt-4 overflow-x-auto pb-2">
-                  <div className="inline-block min-w-full align-middle">
-                    <table className="w-full border-separate border-spacing-1.5">
-                      <thead>
-                        <tr>
-                          <th className="sticky left-0 z-10 min-w-[150px] bg-white py-2 pr-3 text-left text-xs font-bold uppercase tracking-wider text-slate-500">
-                            Court
-                          </th>
-                          {timelineTicks.map((tick) => (
-                            <th
-                              key={tick.ms}
-                              className="min-w-[74px] py-2 text-center text-xs font-bold tabular-nums text-slate-600"
-                            >
-                              {tick.label}
+                <div className="relative mt-4">
+                  <div ref={timelineRef} className="overflow-x-auto pb-2">
+                    <div className="inline-block min-w-full align-middle">
+                      <table className="w-full border-separate border-spacing-1">
+                        <thead>
+                          <tr>
+                            <th className="sticky left-0 z-10 min-w-[144px] bg-white py-2 pr-3 text-left text-xs font-bold uppercase tracking-wider text-slate-500">
+                              Court
                             </th>
-                          ))}
-                        </tr>
-                      </thead>
+                            {timelineTicks.map((tick) => (
+                              <th
+                                key={tick.ms}
+                                className="min-w-[82px] py-2 text-center text-[11px] font-bold tabular-nums text-slate-600"
+                              >
+                                {tick.label}
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
                       <tbody>
                         {courts.map((court) => {
                           const byMs = new Map(
@@ -446,11 +519,16 @@ export default function ArenaBooking({
                           );
                         })}
                       </tbody>
-                    </table>
+                      </table>
+                    </div>
                   </div>
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-white to-transparent"
+                  />
                 </div>
                 <p className="mt-3 text-xs text-slate-500">
-                  Note: Pending player requests do not lock a court until approved by the venue manager; open slots remain selectable until confirmed.
+                  Scroll horizontally or use Earlier / Later to see all operating hours. Pending player requests do not lock a court until approved.
                 </p>
               </section>
             )}
@@ -525,7 +603,7 @@ export default function ArenaBooking({
                             type="button"
                             disabled={!canPick}
                             aria-pressed={isSelected}
-                            aria-label={`${activeCourt?.court_name} at ${clock(s.starts_at)}, ${duration} min, ${price(slotTotal)}`}
+                            aria-label={`${activeCourt?.court_name} at ${formatClock12(s.starts_at)}, ${duration} min, ${price(slotTotal)}`}
                             onClick={() => activeCourt && selectSlot(activeCourt.court_name, s.slot_ref)}
                             className={
                               "flex min-h-14 flex-col items-center justify-center rounded-2xl border px-3 py-2 text-center transition-colors duration-150 motion-reduce:transition-none " +
@@ -536,7 +614,7 @@ export default function ArenaBooking({
                                   : "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400")
                             }
                           >
-                            <span className="font-display text-base font-bold tabular-nums">{clock(s.starts_at)}</span>
+                            <span className="font-display text-sm font-bold tabular-nums sm:text-base">{formatClock12(s.starts_at)}</span>
                             <span className="text-[11px] font-semibold tabular-nums opacity-85">
                               {canPick ? price(slotTotal) : `Max ${s.max_minutes}m`}
                             </span>
@@ -553,8 +631,8 @@ export default function ArenaBooking({
             </section>
           </div>
 
-          {/* RIGHT 4 COLS: DESKTOP STICKY INTELLIGENT BOOKING SUMMARY */}
-          <aside className="hidden lg:sticky lg:top-6 lg:col-span-4 lg:block" aria-label="Booking summary">
+          {/* RIGHT 3/4 COLS: DESKTOP STICKY INTELLIGENT BOOKING SUMMARY */}
+          <aside className="hidden lg:sticky lg:top-6 lg:col-span-4 lg:block xl:col-span-3" aria-label="Booking summary">
             <div className="overflow-hidden rounded-3xl border border-navy/15 bg-white shadow-sm">
               <div className="bg-navy px-6 py-5 text-white">
                 <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-lime">Booking summary</p>

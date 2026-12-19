@@ -3,8 +3,10 @@ import test from "node:test";
 import {
   buildDateStrip,
   buildTimelineAxis,
+  formatClock12,
   groupSlotsByPeriod,
   intervalDetails,
+  isSamePendingRequest,
   isSlotValidForDuration,
   isTickInSelectedInterval,
   timePeriod,
@@ -71,7 +73,7 @@ test("buildTimelineAxis creates continuous 30-minute ticks across multi-court ga
   assert.equal(ticks.length, 4); // 18:00, 18:30, 19:00, 19:30 PKT
   assert.deepEqual(
     ticks.map((t) => t.label),
-    ["18:00", "18:30", "19:00", "19:30"],
+    ["6:00 PM", "6:30 PM", "7:00 PM", "7:30 PM"],
   );
 });
 
@@ -93,7 +95,45 @@ test("duration validation, consecutive interval highlight, PKR pricing, and cros
   assert.equal(totalPricePkr(1500, 90), 4500);
 
   const info = intervalDetails(startIso, 60);
-  assert.equal(info.startLabel, "23:30");
-  assert.equal(info.endLabel, "00:30");
+  assert.equal(info.startLabel, "11:30 PM");
+  assert.equal(info.endLabel, "12:30 AM");
   assert.equal(info.crossesMidnight, true);
+  assert.equal(formatClock12("2026-12-20T19:00:00Z"), "12:00 AM");
+});
+
+test("duplicate pending request detection blocks identical active requests but ignores cancelled or different durations", () => {
+  const activePending = {
+    venue_name: "Demo Rally House",
+    court_name: "Blue court",
+    starts_at: "2026-12-21T11:00:00.000Z",
+    minutes: 60,
+    status: "pending",
+  };
+  assert.equal(
+    isSamePendingRequest(activePending, {
+      venue_name: "Demo Rally House",
+      court_name: "Blue court",
+      starts_at: "2026-12-21T11:00:00Z",
+      minutes: 60,
+    }),
+    true,
+  );
+  assert.equal(
+    isSamePendingRequest({ ...activePending, status: "cancelled" }, {
+      venue_name: "Demo Rally House",
+      court_name: "Blue court",
+      starts_at: "2026-12-21T11:00:00Z",
+      minutes: 60,
+    }),
+    false,
+  );
+  assert.equal(
+    isSamePendingRequest(activePending, {
+      venue_name: "Demo Rally House",
+      court_name: "Blue court",
+      starts_at: "2026-12-21T11:00:00Z",
+      minutes: 90,
+    }),
+    false,
+  );
 });

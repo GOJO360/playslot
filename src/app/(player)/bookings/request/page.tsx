@@ -3,12 +3,14 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BookingFrame, BookingTime } from "../../../../components/booking/frame";
 import Notice from "../../../../components/booking/notice";
+import SubmitRequestButton from "../../../../components/booking/submit-button";
 import { browseUrl } from "../../../../lib/availability/proximity";
 import { findUrl, panel } from "../../../../components/calendar";
 import { requireAccount } from "../../../../lib/auth/access";
 import { openSlots } from "../../../../lib/availability/browse";
 import { price, validDay } from "../../../../lib/availability/time";
 import { submitRequest } from "../../../../lib/bookings/actions";
+import { findDuplicatePending } from "../../../../lib/bookings/history";
 import { durations, requestUrl, uuid } from "../../../../lib/bookings/links";
 
 export const metadata = {
@@ -23,9 +25,12 @@ export default async function Review({ searchParams }: { searchParams: Promise<P
   const { date, slot, notice } = params;
   const minutes = Number(params.minutes);
   if (!validDay(date) || !uuid(slot) || !durations.includes(minutes)) redirect("/find?notice=invalid");
-  await requireAccount("account", requestUrl(date, slot, minutes));
+  const { supabase } = await requireAccount("account", requestUrl(date, slot, minutes));
   const options = await openSlots(date);
   const choice = options?.find((o) => o.slot_ref === slot && o.max_minutes >= minutes);
+  const duplicatePending = choice
+    ? await findDuplicatePending(supabase, choice.venue_name, choice.court_name, choice.starts_at, minutes)
+    : null;
   const back = choice ? browseUrl("/venues", { date, sport: choice.sport, area: choice.area }) : findUrl(date);
   const key = uuid(params.key) && notice === "failed" ? params.key : randomUUID();
   const blocks = minutes / 30;
@@ -128,16 +133,29 @@ export default async function Review({ searchParams }: { searchParams: Promise<P
                   </div>
                 </dl>
 
-                <form action={submitRequest} className="space-y-3 pt-1">
-                  <input type="hidden" name="slot" value={slot} />
-                  <input type="hidden" name="date" value={date} />
-                  <input type="hidden" name="minutes" value={minutes} />
-                  <input type="hidden" name="total" value={total} />
-                  <input type="hidden" name="key" value={key} />
-                  <button className="min-h-12 w-full rounded-full bg-lime px-6 py-3 text-sm font-bold text-navy hover:bg-[#a9d943] motion-reduce:transition-none">
-                    Send booking request →
-                  </button>
-                </form>
+                {duplicatePending ? (
+                  <div className="space-y-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-950">
+                    <p className="font-bold">
+                      You already have a pending request (#{duplicatePending.id.slice(0, 8).toUpperCase()}) for this exact slot.
+                    </p>
+                    <Link
+                      href={`/bookings?notice=already_requested&ref=${duplicatePending.id}`}
+                      prefetch={false}
+                      className="inline-flex min-h-10 w-full items-center justify-center rounded-full bg-navy px-4 py-2 text-xs font-bold text-lime hover:bg-navy/90"
+                    >
+                      View existing request →
+                    </Link>
+                  </div>
+                ) : (
+                  <form action={submitRequest} className="space-y-3 pt-1">
+                    <input type="hidden" name="slot" value={slot} />
+                    <input type="hidden" name="date" value={date} />
+                    <input type="hidden" name="minutes" value={minutes} />
+                    <input type="hidden" name="total" value={total} />
+                    <input type="hidden" name="key" value={key} />
+                    <SubmitRequestButton />
+                  </form>
+                )}
 
                 <div className="flex items-center justify-between gap-3 border-t border-navy/10 pt-4 text-xs font-bold">
                   <Link href={back} prefetch={false} className="underline underline-offset-4 hover:text-navy/70">

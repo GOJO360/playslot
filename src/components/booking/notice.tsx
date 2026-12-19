@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { price } from "../../lib/availability/time";
+import { intervalDetails } from "../../lib/bookings/arena";
+import type { Booking } from "../../lib/bookings/history";
 
 const errors = new Map([
   ["conflict", "Scheduling conflict. One or more blocks are already reserved or manually blocked."],
@@ -17,37 +20,81 @@ const updates = new Map([
   ["cancelled", "Booking cancelled and released."],
 ]);
 
-export default function Notice({ code }: { code?: string }) {
+export default function Notice({ code, booking }: { code?: string; booking?: Booking | null }) {
   if (!code) return null;
 
-  if (code === "received") {
+  if (code === "received" || code === "already_requested") {
+    const isDuplicate = code === "already_requested";
+    const timing = booking ? intervalDetails(booking.starts_at, booking.minutes) : null;
     return (
       <section
         role="status"
+        aria-label="Booking request ticket"
         className="my-5 overflow-hidden rounded-3xl border border-navy/15 bg-white shadow-sm"
       >
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-navy px-5 py-4 text-white sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-navy px-5 py-3.5 text-white sm:px-6">
           <div className="flex items-center gap-3">
             <span
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-lime text-base font-bold text-navy animate-[pulse_1.2s_ease-in-out_1] motion-reduce:animate-none"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-lime text-sm font-bold text-navy animate-[pulse_1.2s_ease-in-out_1] motion-reduce:animate-none"
               aria-hidden="true"
             >
               ✓
             </span>
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-lime">Request submitted</p>
-              <h2 className="font-display text-lg font-bold">Sent to venue manager for approval</h2>
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-lime">
+                {isDuplicate ? "Already requested" : "Request submitted"}
+              </p>
+              <h2 className="font-display text-base font-bold sm:text-lg">
+                {isDuplicate
+                  ? "Your pending request is already active"
+                  : "Sent to venue manager for approval"}
+              </h2>
             </div>
           </div>
-          <span className="rounded-full bg-amber-300/20 px-3 py-1 text-xs font-bold text-amber-200">
-            Pending approval
-          </span>
+          <div className="flex items-center gap-2">
+            {booking && (
+              <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-1 font-mono text-[11px] font-bold text-white">
+                #{booking.id.slice(0, 8).toUpperCase()}
+              </span>
+            )}
+            <span className="rounded-full bg-amber-300/20 px-3 py-1 text-xs font-bold text-amber-200">
+              Pending approval
+            </span>
+          </div>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-sm sm:px-6">
+
+        {booking && timing && (
+          <div className="grid gap-3 border-b border-dashed border-navy/15 bg-ice/60 px-5 py-4 text-sm sm:grid-cols-3 sm:px-6">
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Venue &amp; court</p>
+              <p className="mt-0.5 font-display font-bold text-navy">{booking.venue_name}</p>
+              <p className="text-xs text-slate-600">
+                {booking.court_name} · {booking.sport} · {booking.area}
+              </p>
+            </div>
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Date &amp; time (PKT)</p>
+              <p className="mt-0.5 font-bold text-navy">{timing.dateLabel}</p>
+              <p className="text-xs font-semibold tabular-nums text-slate-700">
+                {timing.startLabel} – {timing.endLabel}
+                {timing.crossesMidnight && " (+1d)"} · {booking.minutes} min
+              </p>
+            </div>
+            <div className="sm:text-right">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Quoted total</p>
+              <p className="mt-0.5 font-display text-xl font-bold tabular-nums text-navy">
+                {price(booking.quote_pkr)}
+              </p>
+              <p className="text-[11px] text-slate-500">Pay at venue after approval</p>
+            </div>
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-xs sm:px-6">
           <p className="text-slate-600">
-            Your booking request is recorded below. Until approved by the venue manager, the slot remains open to other players.
+            Not yet confirmed — the venue manager must approve this request. Until then, the slot remains open to other players.
           </p>
-          <div className="flex flex-wrap gap-3 text-xs font-bold">
+          <div className="flex flex-wrap gap-2.5 font-bold">
             <Link href="/venues" className="rounded-full bg-lime px-4 py-2 text-navy hover:bg-[#a9d943]">
               Browse venues →
             </Link>

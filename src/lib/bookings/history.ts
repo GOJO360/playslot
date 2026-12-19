@@ -33,3 +33,28 @@ export async function upcoming(db: SupabaseClient, status: "pending" | "confirme
   if (error || count === null) return null;
   return { items: data as Booking[], count };
 }
+
+export async function findDuplicatePending(
+  db: SupabaseClient,
+  venueName: string,
+  courtName: string,
+  startsAt: string,
+  minutes: number,
+): Promise<Booking | null> {
+  const { data, error } = await db
+    .rpc("booking_history", { p_venue: null })
+    .eq("status", "pending")
+    .eq("can_cancel", true)
+    .limit(50);
+  if (error || !Array.isArray(data)) return null;
+  const targetMs = new Date(startsAt).getTime();
+  return (
+    (data as Booking[]).find(
+      (b) =>
+        b.venue_name === venueName &&
+        b.court_name === courtName &&
+        b.minutes === minutes &&
+        new Date(b.starts_at).getTime() === targetMs,
+    ) ?? null
+  );
+}

@@ -2,7 +2,7 @@ import MobileNav from "../mobile-nav";
 import PageEffects from "../page-effects";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { clock } from "../../lib/availability/time";
+import { formatClock12 } from "../../lib/bookings/arena";
 
 const day = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Karachi", weekday: "short", day: "numeric", month: "short", year: "numeric",
@@ -16,7 +16,7 @@ export function BookingTime({ start, minutes }: { start: string; minutes: number
     <div className="space-y-1">
       <p className="text-sm text-slate-600">{day.format(from)} · {minutes} min</p>
       <p className="text-xl font-bold tracking-tight tabular-nums">
-        {clock(start)} – {clock(end.toISOString())}
+        {formatClock12(start)} – {formatClock12(end.toISOString())}
         <span className="ml-2 text-sm font-normal text-slate-600">{tomorrow && "next day · "}PKT</span>
       </p>
     </div>

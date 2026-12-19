@@ -3,8 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAccount } from "../auth/access";
+import { openSlots } from "../availability/browse";
 import { assignedVenue } from "../availability/manager";
 import { validDay } from "../availability/time";
+import { findDuplicatePending } from "./history";
 import { durations, queueUrl, requestUrl, uuid } from "./links";
 
 function refreshBookings() {
@@ -29,6 +31,25 @@ export async function submitRequest(form: FormData) {
 
   const url = requestUrl(date, slot, minutes);
   const { supabase } = await requireAccount("account", url);
+
+  // Prevent the same player from creating duplicate active pending requests
+  // for the identical court, start time, and duration (while still allowing
+  // different players to request the same open slot until one is approved).
+  const slots = await openSlots(date);
+  const selected = slots?.find((o) => o.slot_ref === slot);
+  if (selected) {
+    const existing = await findDuplicatePending(
+      supabase,
+      selected.venue_name,
+      selected.court_name,
+      selected.starts_at,
+      minutes,
+    );
+    if (existing) {
+      redirect("/bookings?notice=already_requested&ref=" + existing.id);
+    }
+  }
+
   // The RPC recomputes the quote and checks every block with the user's JWT.
   // Let it replay an existing key before considering any intervening changes.
   const { data, error } = await supabase.rpc("request_booking", {

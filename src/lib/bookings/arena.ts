@@ -1,14 +1,14 @@
 import type { Listing } from "../availability/browse";
 
-const karachiClockFmt = new Intl.DateTimeFormat("en-GB", {
+const karachiClock12Fmt = new Intl.DateTimeFormat("en-US", {
   timeZone: "Asia/Karachi",
-  hour: "2-digit",
+  hour: "numeric",
   minute: "2-digit",
-  hour12: false,
+  hour12: true,
 });
 
-function clock(iso: string) {
-  return karachiClockFmt.format(new Date(iso));
+export function formatClock12(iso: string): string {
+  return karachiClock12Fmt.format(new Date(iso));
 }
 
 function dayOffset(day: string, offset: number) {
@@ -107,7 +107,7 @@ export function buildTimelineAxis(courts: Listing[]): TimelineTick[] {
   const ticks: TimelineTick[] = [];
   for (let ms = minMs; ms <= maxMs; ms += step) {
     const iso = new Date(ms).toISOString();
-    ticks.push({ ms, iso, label: clock(iso) });
+    ticks.push({ ms, iso, label: formatClock12(iso) });
   }
   return ticks;
 }
@@ -134,9 +134,22 @@ export function totalPricePkr(pricePer30Min: number, durationMinutes: number): n
 export function intervalDetails(startIso: string, durationMinutes: number) {
   const from = new Date(startIso);
   const to = new Date(from.getTime() + durationMinutes * 60000);
-  const startLabel = clock(startIso);
-  const endLabel = clock(to.toISOString());
+  const startLabel = formatClock12(startIso);
+  const endLabel = formatClock12(to.toISOString());
   const dateLabel = karachiDayFmt.format(from);
   const crossesMidnight = karachiDayFmt.format(from) !== karachiDayFmt.format(to);
   return { startLabel, endLabel, dateLabel, crossesMidnight };
+}
+
+export function isSamePendingRequest(
+  existing: { venue_name: string; court_name: string; starts_at: string; minutes: number; status: string },
+  candidate: { venue_name: string; court_name: string; starts_at: string; minutes: number },
+): boolean {
+  return (
+    existing.status === "pending" &&
+    existing.venue_name === candidate.venue_name &&
+    existing.court_name === candidate.court_name &&
+    existing.minutes === candidate.minutes &&
+    new Date(existing.starts_at).getTime() === new Date(candidate.starts_at).getTime()
+  );
 }

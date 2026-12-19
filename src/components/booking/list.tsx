@@ -29,9 +29,10 @@ export default function BookingList({ items, page, hasNext, params, venue }: {
   items: Booking[]; page: number; hasNext: boolean; params: BookingParams; venue?: string;
 }) {
   const url = venue ? queueUrl(venue) + "&page=" : "/bookings?page=";
+  const refBooking = params.ref ? items.find((b) => b.id === params.ref) ?? null : null;
   return (
     <>
-      <Notice code={params.notice} />
+      <Notice code={params.notice} booking={refBooking} />
       {!items.length && <p className={panel}>No bookings on this page.</p>}
       <ul className="space-y-4">
         {items.map(b => (
