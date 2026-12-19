@@ -44,8 +44,9 @@ async function change(form: FormData) {
   const access = await supabase.rpc("is_platform_admin");
   if (access.error || access.data !== true) redirect("/account?access=review");
   const aal = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-  if (!aal.error && aal.data?.nextLevel === "aal2" && aal.data?.currentLevel !== "aal2") {
-    redirect("/admin");
+  if (aal.error || aal.data?.currentLevel !== "aal2") {
+    const needsStepUp = !aal.error && aal.data?.nextLevel === "aal2";
+    redirect(needsStepUp ? "/admin" : "/admin?change=mfa_required");
   }
 
   const get = (key: string) => String(form.get(key) ?? "").trim().replace(/\s+/g, " ");
@@ -169,9 +170,11 @@ export default async function Platform({ status }: { status?: string }) {
         >
           {status === "saved"
             ? "Platform change saved and recorded in the audit log."
-            : status === "invalid"
-              ? "Check your confirmation box, audit reason (3–500 characters), and field values."
-              : "Change failed. Verify account confirmation, duplicate constraints, and current permissions."}
+            : status === "mfa_required"
+              ? "Two-factor authentication (TOTP) is required before making platform administration changes. Enroll an authenticator app in My account → 2FA."
+              : status === "invalid"
+                ? "Check your confirmation box, audit reason (3–500 characters), and field values."
+                : "Change failed. Verify account confirmation, duplicate constraints, and current permissions."}
         </p>
       )}
 

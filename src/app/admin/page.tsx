@@ -6,7 +6,10 @@ import { field, panel, primary } from "../../components/calendar";
 import { uuid } from "../../lib/bookings/links";
 import { MfaVerifyForm } from "../../components/dashboard/mfa-card";
 
-export const metadata = { title: "Administration | PlaySlot" };
+export const metadata = {
+  title: "Administration | PlaySlot",
+  robots: { index: false, follow: false },
+};
 
 const PAGE_SIZE = 10;
 const STATUSES = ["all_open", "pending", "info_requested"] as const;
@@ -74,7 +77,9 @@ async function reviewer({ requireAal2 = false } = {}) {
   if (access.error || access.data !== true) redirect("/account?access=review");
   const aal = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
   const needsMfaStepUp = !aal.error && aal.data?.nextLevel === "aal2" && aal.data?.currentLevel !== "aal2";
-  if (requireAal2 && needsMfaStepUp) redirect("/admin");
+  if (requireAal2 && (aal.error || aal.data?.currentLevel !== "aal2")) {
+    redirect(needsMfaStepUp ? "/admin" : "/admin?notice=mfa_required");
+  }
   const mfaEnrolled = !aal.error && aal.data?.nextLevel === "aal2";
   return { supabase, needsMfaStepUp, mfaEnrolled };
 }
@@ -151,6 +156,10 @@ const notices: Record<string, { tone: string; text: string }> = {
     tone: "border-rose-300 bg-rose-50 text-rose-950",
     text: "Complete all four manual verification checks and enter a reason before approval.",
   },
+  mfa_required: {
+    tone: "border-amber-400 bg-amber-50 text-amber-950",
+    text: "Two-factor authentication (TOTP) is required before submitting administrative decisions. Enroll an authenticator app in My account → 2FA, then retry.",
+  },
   failed: {
     tone: "border-rose-300 bg-rose-50 text-rose-950",
     text: "Decision failed. Check for duplicate venues, directory matches, an unconfirmed account, or an earlier decision.",
@@ -226,7 +235,7 @@ export default async function Admin({
             <span>2FA status: Active (AAL2 verified for this session). Super Admin privileges are granted or revoked in SQL Editor only.</span>
           ) : (
             <span className="flex flex-wrap items-center justify-between gap-2">
-              <span>2FA is not enabled on your admin account yet. Enable an authenticator app to protect /admin.</span>
+              <span>Read-only preview: TOTP 2FA enrollment is required before performing administrative changes.</span>
               <Link href="/account#mfa" prefetch={false} className="rounded-full bg-lime px-3 py-1 font-bold text-navy hover:bg-white">
                 Set up 2FA →
               </Link>
