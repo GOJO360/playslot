@@ -1,6 +1,6 @@
 export default function VenuesLoading() {
   return (
-    <main className="mx-auto max-w-6xl px-4 pb-24 pt-6 text-navy sm:px-8" aria-busy="true" aria-label="Loading venues">
+    <div role="status" className="mx-auto max-w-6xl px-4 pb-24 pt-6 text-navy sm:px-8" aria-busy="true" aria-label="Loading venues">
       <div className="h-10 w-36 animate-pulse rounded-xl bg-navy/10 motion-reduce:animate-none" />
       <div className="mt-6 h-52 animate-pulse rounded-3xl bg-navy/90 motion-reduce:animate-none" />
       <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -15,6 +15,6 @@ export default function VenuesLoading() {
           </div>
         ))}
       </div>
-    </main>
+    </div>
   );
 }

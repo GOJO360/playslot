@@ -210,7 +210,7 @@ export default async function Admin({
         </Link>
       </nav>
 
-      <header className="rounded-3xl bg-navy p-5 text-white sm:p-7">
+      <header className="h-auto rounded-3xl bg-navy p-5 text-white sm:p-7">
         <p className="text-xs font-bold uppercase tracking-widest text-lime">
           {isSuperAdmin ? "Platform super admin & reviewer console" : "Platform reviewer queue"}
         </p>
