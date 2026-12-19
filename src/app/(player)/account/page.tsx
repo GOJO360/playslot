@@ -6,6 +6,7 @@ import { panel, primary } from "../../../components/calendar";
 import { Dashboard, LoadError } from "../../../components/dashboard/frame";
 import ProfileForm from "../../../components/dashboard/profile-form";
 import MfaCard from "../../../components/dashboard/mfa-card";
+import NotificationsCard from "../../../components/dashboard/notifications-card";
 
 export const metadata = { title: "My account | PlaySlot" };
 
@@ -101,6 +102,7 @@ export default async function AccountPage({ searchParams }: {
       {params.error === "logout" && <p role="alert">Sign-out failed. Please try again.</p>}
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(340px,1fr)]">
         <div className="min-w-0 space-y-5">
+          <NotificationsCard />
           <Schedule list={confirmed} />
           <Schedule list={pending} pending />
         </div>
