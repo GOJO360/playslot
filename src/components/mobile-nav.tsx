@@ -49,7 +49,7 @@ export default function MobileNav() {
   return (
     <nav
       aria-label="Mobile quick navigation"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-navy/10 bg-white/95 backdrop-blur md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-titanium/20 bg-obsidian/95 backdrop-blur md:hidden"
     >
       <ul className="mx-auto grid max-w-md grid-cols-4">
         {items.map((item) => {
@@ -62,13 +62,13 @@ export default function MobileNav() {
                 aria-current={active ? "page" : undefined}
                 className={
                   "flex min-h-14 flex-col items-center justify-center gap-1 text-[11px] font-bold motion-reduce:transition-none " +
-                  (active ? "text-navy" : "text-slate-500 hover:text-navy")
+                  (active ? "text-volt" : "text-titanium hover:text-glacier")
                 }
               >
                 <span
                   className={
                     "flex h-7 w-11 items-center justify-center rounded-full " +
-                    (active ? "bg-lime text-navy" : "")
+                    (active ? "bg-volt text-obsidian" : "")
                   }
                 >
                   <svg

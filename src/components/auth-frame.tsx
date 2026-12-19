@@ -13,21 +13,21 @@ export default function AuthFrame({ title, subtitle, children, signedIn }: {
     <main className="mx-auto flex min-h-dvh w-full max-w-6xl items-center justify-center px-4 py-8 sm:px-6 lg:px-8">
       <div className="grid w-full max-w-lg items-stretch gap-8 lg:max-w-none lg:grid-cols-12">
         {/* Desktop split-screen athletic showcase (hidden on mobile for fast, clean forms) */}
-        <aside className="relative isolate hidden flex-col justify-between overflow-hidden rounded-[28px] bg-navy p-10 text-white lg:col-span-5 lg:flex">
+        <aside className="relative isolate hidden flex-col justify-between overflow-hidden rounded-[28px] bg-obsidian p-10 text-glacier lg:col-span-5 lg:flex">
           <Image
-            src="/padel.webp"
-            alt="Representative indoor padel court lighting"
+            src="/arena/community-friends.jpg"
+            alt="Illustrative lifestyle photo of friends entering an indoor sports club"
             fill
             priority
             sizes="42vw"
-            className="-z-20 object-cover object-center"
+            className="-z-20 object-cover object-top"
           />
           <div
             aria-hidden="true"
             className="absolute inset-0 -z-10"
             style={{
               background:
-                "linear-gradient(180deg, rgba(16,27,45,0.88) 0%, rgba(16,27,45,0.52) 48%, rgba(16,27,45,0.95) 100%)",
+                "linear-gradient(180deg, rgba(9,14,21,0.82) 0%, rgba(9,14,21,0.38) 46%, rgba(9,14,21,0.94) 100%)",
             }}
           />
 
