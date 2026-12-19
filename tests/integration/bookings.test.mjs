@@ -190,6 +190,36 @@ test("local booking transactions", async (t) => {
     await m.query("update public.courts set price_pkr=1000 where id=$1",[court]);
   });
 
+  await t.test("simultaneous same-player multi-tab submissions deduplicate while preserving other players and rebooking", async () => {
+    const { result, value } = await race(
+      p,
+      retry,
+      () => submit(p, 22, 60, randomUUID()),
+      () => submit(retry, 22, 60, randomUUID()),
+    );
+    assert.equal(value, result);
+    const pendingRows = await call(
+      op,
+      "select count(*)::int as value from public.bookings where player_id=$1 and court_id=$2 and starts_at=$3 and minutes=60 and status='pending'",
+      [playerId, court, slots[22].starts_at],
+    );
+    assert.equal(pendingRows, 1);
+
+    // Different player can still request the exact same open slot until approved.
+    const otherPlayerReq = await submit(m, 22, 60, randomUUID());
+    assert.notEqual(otherPlayerReq, result);
+    assert.equal(await state(m, otherPlayerReq), "pending");
+
+    // Cancelling allows the original player to legitimately rebook the same slot.
+    await cancel(p, result);
+    assert.equal(await state(p, result), "cancelled");
+    const rebooked = await submit(p, 22, 60, randomUUID());
+    assert.notEqual(rebooked, result);
+    assert.equal(await state(p, rebooked), "pending");
+    await cancel(p, rebooked);
+    await cancel(m, otherPlayerReq);
+  });
+
   await t.test("past starts expire in both feeds and cannot be approved or cancelled",async()=>{
     await op.query("select public.publish_slots($1,'2020-01-01',0,60)",[court]);
     const id=await call(op,`insert into public.bookings(player_id,submission_key,court_id,starts_at,minutes,quote_pkr)
