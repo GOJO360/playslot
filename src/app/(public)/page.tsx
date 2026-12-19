@@ -243,7 +243,7 @@ export default async function Home() {
           <section aria-labelledby="sports-heading">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">Instant sport discovery</p>
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-600">Instant sport discovery</p>
                 <h2 id="sports-heading" className="mt-1 font-display text-3xl font-bold tracking-tight">
                   Browse by sport
                 </h2>
@@ -315,7 +315,7 @@ export default async function Home() {
             <section aria-labelledby="areas-heading">
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">
+                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-600">
                     {directoryRows.length} verified Lahore directory locations
                   </p>
                   <h2 id="areas-heading" className="mt-1 font-display text-3xl font-bold tracking-tight">
@@ -348,7 +348,7 @@ export default async function Home() {
 
           {/* HOW IT WORKS */}
           <section id="how-it-works" aria-labelledby="guide-heading">
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">Simple booking workflow</p>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-600">Simple booking workflow</p>
             <h2 id="guide-heading" className="mt-1 font-display text-3xl font-bold tracking-tight">
               How PlaySlot works
             </h2>
@@ -368,7 +368,7 @@ export default async function Home() {
           {/* VENUE OWNER CTA */}
           <section className="flex flex-wrap items-center justify-between gap-6 rounded-[28px] border border-navy/15 bg-white p-7 sm:p-10">
             <div className="max-w-xl">
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">For Lahore venue operators</p>
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-600">For Lahore venue operators</p>
               <h2 className="mt-1 font-display text-2xl font-bold tracking-tight sm:text-3xl">
                 Own an indoor sports venue?
               </h2>
