@@ -131,8 +131,8 @@ export async function POST(request: Request) {
         model = result.model;
         input = context ? mergeAnswer(context.input, context.field, result.fields) : result.fields;
       } catch {
-        // Refund quota atomically when upstream AI fails or times out.
-        await db.rpc("refund_ai_search").abortSignal(AbortSignal.timeout(3000));
+        // refund_ai_search is intentionally revoked from authenticated JWTs to prevent
+        // PostgREST quota manipulation; refunds require a server-only service_role caller.
         if (timeout.aborted) return failure("The search timed out. Try again or browse manually.", 504);
         return failure("We couldn’t read your request. Try again or browse manually.", 502);
       }
