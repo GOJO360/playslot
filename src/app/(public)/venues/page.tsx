@@ -6,6 +6,8 @@ import { browseUrl, sameSport, sports as allSports } from "../../../lib/availabi
 import ArenaBooking from "../../../components/booking/arena-booking";
 import { DirectoryCards } from "../../../components/directory";
 import { VenueCompareBar } from "../../../components/venue-compare";
+import FavoriteHeart from "../../../components/favorite-heart";
+import { toggleFavoriteAction } from "../../../lib/bookings/favorites";
 import { catalogue, type Listing } from "../../../lib/availability/browse";
 import { clock, price, today, validDay, dayOffset } from "../../../lib/availability/time";
 
@@ -75,7 +77,10 @@ function VenueCard({ courts, href }: { courts: Listing[]; href: string }) {
   const starts = unique(courts.flatMap((c) => c.starts.map((s) => clock(s.starts_at))));
   const minPrice = Math.min(...courts.map((c) => c.price_pkr));
   return (
-    <li data-reveal="">
+    <li data-reveal="" className="relative">
+      <div className="absolute right-3 top-3 z-10">
+        <FavoriteHeart venueId={first.listing_ref} venueName={first.venue_name} onToggle={toggleFavoriteAction} />
+      </div>
       <Link
         className="group flex h-full flex-col justify-between overflow-hidden rounded-3xl border border-navy/10 bg-white transition-colors hover:border-navy/50 motion-reduce:transition-none"
         href={href}

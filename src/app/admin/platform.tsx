@@ -39,6 +39,37 @@ const eventTimeFmt = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Karachi",
 });
 
+async function togglePartnerVerified(form: FormData) {
+  "use server";
+  const { supabase } = await requireAccount("account", "/admin");
+  const access = await supabase.rpc("is_platform_admin");
+  if (access.error || access.data !== true) redirect("/account?access=review");
+  const aal = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (aal.error || aal.data?.currentLevel !== "aal2") {
+    const needsStepUp = !aal.error && aal.data?.nextLevel === "aal2";
+    redirect(needsStepUp ? "/admin" : "/admin?change=mfa_required");
+  }
+  const place = String(form.get("place") ?? "").trim();
+  const verified = form.get("verified") === "true";
+  const reason = String(form.get("reason") ?? "").trim().replace(/\s+/g, " ");
+  if (
+    form.get("confirm") !== "yes" ||
+    !uuid(place) ||
+    reason.length < 3 ||
+    reason.length > 500 ||
+    /\p{C}/u.test(reason)
+  ) {
+    redirect("/admin?change=invalid");
+  }
+  const result = await supabase.rpc("set_venue_partner_verified", {
+    p_venue: place,
+    p_verified: verified,
+    p_reason: reason,
+  });
+  revalidatePath("/admin");
+  redirect("/admin?change=" + (result.error ? "failed" : "saved"));
+}
+
 async function toggleInstantBooking(form: FormData) {
   "use server";
   const { supabase } = await requireAccount("account", "/admin");
@@ -400,6 +431,38 @@ export default async function Platform({ status }: { status?: string }) {
                     <span>Confirm Instant Booking status change</span>
                   </label>
                   <button className={primary}>Update Instant Booking</button>
+                </form>
+
+                <form action={togglePartnerVerified} className="space-y-3 rounded-2xl border border-navy/10 bg-ice/60 p-4">
+                  <input type="hidden" name="place" value={v.id} />
+                  <h3 className="text-sm font-bold">Partnership verification (AAL2 required)</h3>
+                  <p className="text-xs text-slate-600">
+                    Revoking partnership automatically disables live Instant Booking for non-demo venues. Every decision is audited.
+                  </p>
+                  <label className="block text-sm font-bold">
+                    Partnership status
+                    <select className={field} name="verified" defaultValue="false">
+                      <option value="true">Verify partner</option>
+                      <option value="false">Revoke partnership (auto-disables Instant Booking)</option>
+                    </select>
+                  </label>
+                  <label className="block text-sm font-bold">
+                    Audit reason (3–500 characters)
+                    <input
+                      type="text"
+                      name="reason"
+                      required
+                      minLength={3}
+                      maxLength={500}
+                      placeholder="e.g. Agreement signed / contract ended"
+                      className={field}
+                    />
+                  </label>
+                  <label className="flex items-start gap-2.5 py-1 text-sm font-semibold">
+                    <input type="checkbox" name="confirm" value="yes" required className="mt-1 size-4 shrink-0" />
+                    <span>Confirm partnership verification change</span>
+                  </label>
+                  <button className={primary}>Update partnership</button>
                 </form>
               </div>
             </details>
