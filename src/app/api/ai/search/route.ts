@@ -72,6 +72,15 @@ export async function POST(request: Request) {
   const { data: { user }, error } = await db.auth.getUser();
   if (error || !user) return reply({ kind: "login", message: "Sign in to use Ask PlaySlot." }, 401);
   if (request.headers.get("sec-fetch-site") === "cross-site") return failure("Open PlaySlot to search.", 403);
+  const origin = request.headers.get("origin");
+  if (origin) {
+    try {
+      const requestHost = new URL(request.url).host;
+      if (new URL(origin).host !== requestHost) return failure("Open PlaySlot to search.", 403);
+    } catch {
+      return failure("Open PlaySlot to search.", 403);
+    }
+  }
   if (request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
     return failure("Send your request as JSON.", 415);
   }
@@ -122,6 +131,8 @@ export async function POST(request: Request) {
         model = result.model;
         input = context ? mergeAnswer(context.input, context.field, result.fields) : result.fields;
       } catch {
+        // Refund quota atomically when upstream AI fails or times out.
+        await db.rpc("refund_ai_search").abortSignal(AbortSignal.timeout(3000));
         if (timeout.aborted) return failure("The search timed out. Try again or browse manually.", 504);
         return failure("We couldn’t read your request. Try again or browse manually.", 502);
       }

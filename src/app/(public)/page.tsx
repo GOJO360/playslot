@@ -144,9 +144,25 @@ export default async function Home() {
               className="absolute inset-0 -z-10 hidden sm:block"
               style={{
                 background:
-                  "linear-gradient(96deg, #101B2D 0%, rgba(16,27,45,0.95) 32%, rgba(16,27,45,0.68) 52%, rgba(16,27,45,0.12) 78%, rgba(16,27,45,0.04) 100%)",
+                  "linear-gradient(96deg, #101B2D 0%, rgba(16,27,45,0.96) 32%, rgba(25,40,62,0.70) 54%, rgba(16,27,45,0.12) 78%, rgba(16,27,45,0.04) 100%)",
               }}
             />
+            {/* Concept A Midnight Floodlight — subtle geometric lime court markings */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 360 220"
+              fill="none"
+              className="pointer-events-none absolute -right-6 bottom-0 -z-10 hidden h-full w-[42%] opacity-[0.18] sm:block"
+            >
+              <g stroke="#BCEB52" strokeWidth="1.5">
+                <rect x="16" y="14" width="328" height="192" rx="8" />
+                <line x1="180" y1="14" x2="180" y2="206" />
+                <line x1="88" y1="14" x2="88" y2="206" />
+                <line x1="272" y1="14" x2="272" y2="206" />
+                <line x1="16" y1="110" x2="344" y2="110" />
+                <circle cx="180" cy="110" r="32" />
+              </g>
+            </svg>
 
             <div className="px-5 pb-7 pt-3 sm:px-10 sm:py-14 lg:px-14 lg:py-16">
               <div className="max-w-2xl">

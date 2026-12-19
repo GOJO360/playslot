@@ -109,6 +109,7 @@ export async function updatePassword(form: FormData) {
   if (identityError || !user) redirect("/auth/recover?error=session");
   const { error } = await auth.updateUser({ password });
   if (error) redirect("/auth/reset?error=update");
+  await auth.signOut({ scope: "others" });
   redirect("/account");
 }
 

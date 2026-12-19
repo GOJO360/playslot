@@ -37,7 +37,7 @@ export async function startMfaEnrollment(): Promise<MfaEnrollResult> {
     friendlyName: "PlaySlot Authenticator",
   });
   if (enrolled.error || !enrolled.data) {
-    return { ok: false, error: enrolled.error?.message || "Could not start 2FA setup. Ensure TOTP MFA is enabled in Supabase Auth." };
+    return { ok: false, error: "Could not start 2FA setup. Please try again or confirm TOTP MFA is enabled." };
   }
 
   return {

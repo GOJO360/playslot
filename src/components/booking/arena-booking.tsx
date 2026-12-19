@@ -96,7 +96,11 @@ export default function ArenaBooking({
   const stripRef = useRef<HTMLDivElement>(null);
   const timelineRef = useRef<HTMLDivElement>(null);
 
-  const [duration, setDuration] = useState<number>(60);
+  const [duration, setDuration] = useState<number>(() => {
+    const firstCourt = courts[0];
+    if (!firstCourt?.starts.length) return 60;
+    return firstCourt.starts.some((s) => s.max_minutes >= 60) ? 60 : 30;
+  });
   const [selectedCourtName, setSelectedCourtName] = useState<string>(courts[0]?.court_name ?? "");
   const [selectedSlotRef, setSelectedSlotRef] = useState<string | null>(() => {
     const firstCourt = courts[0];

@@ -49,7 +49,12 @@ async function change(form: FormData) {
     redirect(needsStepUp ? "/admin" : "/admin?change=mfa_required");
   }
 
-  const get = (key: string) => String(form.get(key) ?? "").trim().replace(/\s+/g, " ");
+  const get = (key: string) => {
+    const all = form.getAll(key);
+    if (all.length > 1) return "\u0000";
+    return String(all[0] ?? "").trim().replace(/\s+/g, " ");
+  };
+  const hasControl = (value: string) => /\p{C}/u.test(value);
   const operation = get("operation");
   const reason = get("reason");
   const person = get("person");
@@ -61,6 +66,9 @@ async function change(form: FormData) {
   if (
     get("confirm") !== "yes" ||
     !["assign", "remove", "edit", "reviewer", "revoke"].includes(operation) ||
+    hasControl(reason) ||
+    hasControl(title) ||
+    hasControl(district) ||
     reason.length < 3 ||
     reason.length > 500 ||
     (venueAction && !uuid(place)) ||

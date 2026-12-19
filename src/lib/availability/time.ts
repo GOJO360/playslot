@@ -33,7 +33,7 @@ export function searchDay(expression: string | null, now = new Date()) {
   if (!value) return null;
   if (value === "today" || value === "aaj") return local;
   if (value === "tomorrow" || value === "kal") return dayOffset(local, 1);
-  if (value === "day_after_tomorrow") return dayOffset(local, 2);
+  if (value === "day_after_tomorrow" || value === "parson" || value === "parso") return dayOffset(local, 2);
   const weekday = weekdays.indexOf(value);
   if (weekday >= 0) return dayOffset(local, (weekday - new Date(local).getUTCDay() + 7) % 7);
   return validDay(value) && value >= local ? value : null;

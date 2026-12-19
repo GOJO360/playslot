@@ -27,8 +27,14 @@ export function unpack(token: string, user: string, key: string) {
   if (!/^[\w-]+\.[\w-]{43}$/.test(token)) return null;
   const [payload, signature] = token.split(".");
   if (!timingSafeEqual(Buffer.from(signature), Buffer.from(sign(payload, user, key).toString("base64url")))) return null;
-  const { expires, input, model } = JSON.parse(Buffer.from(payload, "base64url").toString());
-  if (typeof model !== "string" || expires <= Date.now() || !valid(input)) return null;
+  let parsed: { expires?: unknown; input?: unknown; model?: unknown };
+  try {
+    parsed = JSON.parse(Buffer.from(payload, "base64url").toString());
+  } catch {
+    return null;
+  }
+  const { expires, input, model } = parsed;
+  if (typeof model !== "string" || typeof expires !== "number" || expires <= Date.now() || !valid(input)) return null;
   const current = interpret(input);
   return current.kind === "clarify" ? { input, field: current.field, model } : null;
 }

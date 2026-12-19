@@ -1,7 +1,7 @@
 export type Language = "en" | "ur" | "roman";
 export function detect(text: string): Language {
   if (/\p{Script=Arabic}/u.test(text)) return "ur";
-  return /\b(kal|aaj|aj|parson|mein|main|mai|mujhe|mujhay|chahiye|chaiye|khelna|khelni|baje|bajay|bjy|shaam|sham|subah|raat|kaunsa|kahan|hai|hain|ghanta|ghante|ghantay|rupay|rupees?\s+tak|aik|kareeb|qareeb|se\s+\d+\s+tak|ke liye|karna|karo|dikhao|milay|milega|aur|wala|wali)\b/i.test(text.replace(/main (road|boulevard|canal)/ig,"")) ? "roman" : "en";
+  return /\b(kal|aaj|aj|parson|mein|main|mai|mujhe|mujhay|chahiye|chaiye|khelna|khelni|baje|bajay|bjy|shaam|sham|subah|raat|kaunsa|kahan|hai|hain|ghanta|ghante|ghantay|rupay|rupees?\s+tak|aik|kareeb|qareeb|se\s+\d+\s+tak|ke liye|karna|karo|dikhao|milay|milega|aur|wala|wali)\b/i.test(text.replace(/main (road|boulevard|canal|market|gate|branch|office|entrance|hall|street)/ig,"")) ? "roman" : "en";
 }
 export function translator(language: Language) {
   return (en: string, roman: string, ur: string) => language === "ur" ? ur : language === "roman" ? roman : en;
