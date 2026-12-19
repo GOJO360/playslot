@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { panel, primary } from "../../components/calendar";
 import { Dashboard, LoadError } from "../../components/dashboard/frame";
+import NotificationsCard from "../../components/dashboard/notifications-card";
 import { requireAccount } from "../../lib/auth/access";
 import { calendarUrl } from "../../lib/availability/manager";
 import { today } from "../../lib/availability/time";
@@ -109,6 +110,7 @@ export default async function ManagerPage({ searchParams }: {
           );
         })}
       </ul>
+      <NotificationsCard />
     </Dashboard>
   );
 }

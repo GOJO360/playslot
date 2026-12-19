@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAccount } from "../../lib/auth/access";
 import { field, panel, primary } from "../../components/calendar";
@@ -37,6 +38,37 @@ const eventTimeFmt = new Intl.DateTimeFormat("en-GB", {
   hour12: false,
   timeZone: "Asia/Karachi",
 });
+
+async function toggleInstantBooking(form: FormData) {
+  "use server";
+  const { supabase } = await requireAccount("account", "/admin");
+  const access = await supabase.rpc("is_platform_admin");
+  if (access.error || access.data !== true) redirect("/account?access=review");
+  const aal = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (aal.error || aal.data?.currentLevel !== "aal2") {
+    const needsStepUp = !aal.error && aal.data?.nextLevel === "aal2";
+    redirect(needsStepUp ? "/admin" : "/admin?change=mfa_required");
+  }
+  const place = String(form.get("place") ?? "").trim();
+  const enabled = form.get("enabled") === "true";
+  const reason = String(form.get("reason") ?? "").trim().replace(/\s+/g, " ");
+  if (
+    form.get("confirm") !== "yes" ||
+    !uuid(place) ||
+    reason.length < 3 ||
+    reason.length > 500 ||
+    /\p{C}/u.test(reason)
+  ) {
+    redirect("/admin?change=invalid");
+  }
+  const result = await supabase.rpc("set_venue_instant_booking", {
+    p_venue: place,
+    p_enabled: enabled,
+    p_reason: reason,
+  });
+  revalidatePath("/admin");
+  redirect("/admin?change=" + (result.error ? "failed" : "saved"));
+}
 
 async function change(form: FormData) {
   "use server";
@@ -336,6 +368,38 @@ export default async function Platform({ status }: { status?: string }) {
                     label="Assign manager"
                     placeholder="e.g. Verified owner confirmed via independent business contact"
                   />
+                </form>
+
+                <form action={toggleInstantBooking} className="space-y-3 rounded-2xl border border-navy/10 bg-white p-4">
+                  <input type="hidden" name="place" value={v.id} />
+                  <h3 className="text-sm font-bold">Instant Booking control (AAL2 required)</h3>
+                  <p className="text-xs text-slate-600">
+                    Only enable live Instant Booking for verified participating partners or designated demo venues. Every change is audited.
+                  </p>
+                  <label className="block text-sm font-bold">
+                    Setting
+                    <select className={field} name="enabled" defaultValue="false">
+                      <option value="true">Enable Instant Booking</option>
+                      <option value="false">Disable Instant Booking</option>
+                    </select>
+                  </label>
+                  <label className="block text-sm font-bold">
+                    Audit reason (3–500 characters)
+                    <input
+                      type="text"
+                      name="reason"
+                      required
+                      minLength={3}
+                      maxLength={500}
+                      placeholder="e.g. Partnership verified / paused for maintenance"
+                      className={field}
+                    />
+                  </label>
+                  <label className="flex items-start gap-2.5 py-1 text-sm font-semibold">
+                    <input type="checkbox" name="confirm" value="yes" required className="mt-1 size-4 shrink-0" />
+                    <span>Confirm Instant Booking status change</span>
+                  </label>
+                  <button className={primary}>Update Instant Booking</button>
                 </form>
               </div>
             </details>
