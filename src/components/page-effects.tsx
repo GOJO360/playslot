@@ -23,22 +23,27 @@ export default function PageEffects({ findHref, findLabel = "Find a Slot" }: { f
     }
     const action = main.querySelector("[data-find]");
     const link = shortcut.current;
+    let rafId = 0;
     function updateShortcut() {
+      rafId = 0;
       if (!action || !link) return;
       const hidden = action.getBoundingClientRect().bottom > 0;
       if (link.hidden !== hidden) link.hidden = hidden;
     }
-    const sticky = new IntersectionObserver(updateShortcut);
+    function scheduleUpdate() {
+      if (!rafId) rafId = window.requestAnimationFrame(updateShortcut);
+    }
+    const sticky = new IntersectionObserver(scheduleUpdate);
     if (action && link) {
       updateShortcut();
       sticky.observe(action);
-      // An End or Home key jump can skip the observer's entire visible range.
-      window.addEventListener("scroll", updateShortcut, { passive: true });
-      window.addEventListener("resize", updateShortcut);
+      window.addEventListener("scroll", scheduleUpdate, { passive: true });
+      window.addEventListener("resize", scheduleUpdate, { passive: true });
     }
     return () => {
-      window.removeEventListener("scroll", updateShortcut);
-      window.removeEventListener("resize", updateShortcut);
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("resize", scheduleUpdate);
       sticky.disconnect();
       reveal.disconnect();
     };
@@ -47,14 +52,29 @@ export default function PageEffects({ findHref, findLabel = "Find a Slot" }: { f
   return (
     <>
       <span ref={marker} hidden />
-      {findHref && <a ref={shortcut} hidden href={findHref}
-        className="quick-find rounded-full border border-navy/10 bg-lime px-5 py-3 text-sm font-bold text-navy shadow-lg hover:bg-[#a9d943]">
-        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none"
-          stroke="currentColor" strokeWidth="2.3" strokeLinecap="round">
-          <circle cx="10" cy="10" r="7" /><path d="m16 16 5 5" />
-        </svg>
-        {findLabel}
-      </a>}
+      {findHref && (
+        <a
+          ref={shortcut}
+          hidden
+          href={findHref}
+          className="quick-find rounded-full border border-navy/10 bg-lime px-5 py-3 text-sm font-bold text-navy shadow-lg hover:bg-[#a9d943]"
+        >
+          <svg
+            aria-hidden="true"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.3"
+            strokeLinecap="round"
+          >
+            <circle cx="10" cy="10" r="7" />
+            <path d="m16 16 5 5" />
+          </svg>
+          {findLabel}
+        </a>
+      )}
     </>
   );
 }
