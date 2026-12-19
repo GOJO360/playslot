@@ -139,7 +139,13 @@ export default async function Platform({ status }: { status?: string }) {
   const access = await supabase.rpc("is_platform_admin");
   if (access.error || access.data !== true) return null;
 
-  const { data, error } = await supabase.rpc("platform_overview");
+  const [{ data, error }, statsRes] = await Promise.all([
+    supabase.rpc("platform_overview"),
+    supabase.rpc("admin_overview_stats"),
+  ]);
+  const stats = !statsRes.error && statsRes.data && typeof statsRes.data === "object"
+    ? (statsRes.data as Record<string, number>)
+    : null;
   if (error || !data) {
     return (
       <p role="alert" className={panel}>
@@ -165,6 +171,24 @@ export default async function Platform({ status }: { status?: string }) {
       <p className="text-sm leading-relaxed text-slate-600">
         Manage platform reviewers, bookable venues, and venue manager assignments. Super Admin privileges themselves can only be granted or revoked via Supabase SQL Editor. Every change requires confirmation and an audited reason.
       </p>
+
+      {stats && (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6" aria-label="Platform KPIs">
+          {[
+            { label: "Users", value: stats.users },
+            { label: "Venues", value: stats.venues },
+            { label: "Demo / Partner", value: `${stats.demo_venues} / ${stats.partner_venues}` },
+            { label: "Courts", value: stats.courts },
+            { label: "Pending bookings", value: stats.pending_bookings },
+            { label: "AI searches today", value: stats.ai_searches_today },
+          ].map((k) => (
+            <div key={k.label} className="rounded-2xl border border-navy/10 bg-white p-4">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-aa">{k.label}</p>
+              <p className="mt-1 font-display text-2xl font-bold tabular-nums text-navy">{k.value}</p>
+            </div>
+          ))}
+        </div>
+      )}
 
       {status && (
         <p

@@ -84,3 +84,18 @@ export async function decideBooking(form: FormData) {
   const notice = error ? failure(error) : action === "approve" ? "confirmed" : "declined";
   redirect(queueUrl(venue) + "&notice=" + notice + "&ref=" + id);
 }
+
+export async function cancelBookingAsManager(form: FormData) {
+  const venue = form.get("venue");
+  const id = form.get("booking");
+  const reason = String(form.get("reason") ?? "").trim().replace(/\s+/g, " ");
+  if (!uuid(venue) || !uuid(id) || reason.length < 3 || reason.length > 300 || /\p{C}/u.test(reason)) {
+    redirect(uuid(venue) ? queueUrl(venue) + "&notice=invalid" : "/manager?invalid=1");
+  }
+  const { supabase } = await assignedVenue(venue);
+  const { error } = await supabase.rpc("cancel_booking_as_manager", {
+    p_booking: id, p_reason: reason,
+  });
+  refreshBookings();
+  redirect(queueUrl(venue) + "&notice=" + (error ? failure(error) : "cancelled") + "&ref=" + id);
+}

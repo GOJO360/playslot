@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { price } from "../../lib/availability/time";
-import { cancelBooking, decideBooking } from "../../lib/bookings/actions";
+import { cancelBooking, cancelBookingAsManager, decideBooking } from "../../lib/bookings/actions";
 import type { Booking, BookingParams } from "../../lib/bookings/history";
 import { queueUrl } from "../../lib/bookings/links";
 import { panel, primary } from "../calendar";
@@ -60,6 +60,30 @@ export default function BookingList({ items, page, hasNext, params, venue }: {
                 <button name="decision" value="decline"
                   className="flex-1 rounded-full border border-navy/25 px-4 font-bold hover:bg-ice">Decline</button>
               </form>
+            )}
+            {venue && b.status === "confirmed" && (
+              <details className="mt-5 border-t pt-4 text-sm">
+                <summary className="cursor-pointer font-bold text-red-800">Cancel confirmed booking</summary>
+                <form action={cancelBookingAsManager} className="mt-3 space-y-3">
+                  <input type="hidden" name="venue" value={venue} />
+                  <input type="hidden" name="booking" value={b.id} />
+                  <label className="block text-xs font-bold text-slate-600">
+                    Reason (required, e.g. maintenance or weather)
+                    <input
+                      type="text"
+                      name="reason"
+                      minLength={3}
+                      maxLength={300}
+                      required
+                      placeholder="Court maintenance or rain"
+                      className="mt-1 w-full rounded-xl border border-navy/20 px-3 py-2 text-sm text-navy"
+                    />
+                  </label>
+                  <button className="rounded-full bg-red-800 px-5 py-2.5 font-bold text-white">
+                    Confirm cancellation &amp; release slot
+                  </button>
+                </form>
+              </details>
             )}
             {!venue && b.can_cancel && (
               <details className="mt-5 border-t pt-4 text-sm">
