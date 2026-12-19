@@ -12,6 +12,7 @@ const errors = new Map([
   ["forbidden", "You don’t have permission to change this booking."],
   ["key_reused", "This submission was already used for a different request. Choose the time again."],
   ["invalid", "Check the selected court, start time and duration."],
+  ["instant_booking_disabled", "Instant booking is not enabled for this venue yet. Please choose an available participating or demo venue."],
   ["failed", "The change could not be verified. Check the booking status before retrying."],
 ]);
 

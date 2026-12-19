@@ -16,7 +16,7 @@ function refreshBookings() {
 }
 
 function failure(error: { message: string }) {
-  const known = ["expired", "price_changed", "conflict", "forbidden", "key_reused", "already_decided"];
+  const known = ["expired", "price_changed", "conflict", "forbidden", "key_reused", "already_decided", "instant_booking_disabled"];
   return known.includes(error.message) ? error.message : "failed";
 }
 

@@ -7,6 +7,7 @@ import { Dashboard, LoadError } from "../../../components/dashboard/frame";
 import ProfileForm from "../../../components/dashboard/profile-form";
 import MfaCard from "../../../components/dashboard/mfa-card";
 import NotificationsCard from "../../../components/dashboard/notifications-card";
+import SavedVenuesCard from "../../../components/dashboard/saved-venues-card";
 
 export const metadata = { title: "My account | PlaySlot" };
 
@@ -103,6 +104,7 @@ export default async function AccountPage({ searchParams }: {
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(340px,1fr)]">
         <div className="min-w-0 space-y-5">
           <NotificationsCard />
+          <SavedVenuesCard />
           <Schedule list={confirmed} />
           <Schedule list={pending} pending />
         </div>
