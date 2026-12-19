@@ -1,3 +1,4 @@
+import MobileNav from "../mobile-nav";
 import PageEffects from "../page-effects";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -22,11 +23,12 @@ export function BookingTime({ start, minutes }: { start: string; minutes: number
   );
 }
 
-export function BookingFrame({ title, subtitle, children, manager = false, findHref = "/find" }: {
-  title: string; subtitle: string; children: ReactNode; manager?: boolean; findHref?: string;
+export function BookingFrame({ title, subtitle, children, manager = false, findHref = "/find", wide = false }: {
+  title: string; subtitle: string; children: ReactNode; manager?: boolean; findHref?: string; wide?: boolean;
 }) {
   return (
-    <main className="mx-auto max-w-3xl px-4 pb-24 sm:px-8">
+    <div className="min-h-screen bg-ice pb-28 text-navy md:pb-16">
+      <main className={"mx-auto px-4 sm:px-8 " + (wide ? "max-w-5xl" : "max-w-3xl")}>
       <nav className="flex items-center justify-between gap-3 py-5 text-sm font-bold">
         <Link href="/" className="brand inline-flex items-center" aria-label="PlaySlot home">
           <svg viewBox="0 0 44 40" fill="currentColor" aria-hidden="true">
@@ -51,6 +53,8 @@ export function BookingFrame({ title, subtitle, children, manager = false, findH
       </section>
       {children}
       <PageEffects findHref={manager ? undefined : findHref} />
-    </main>
+      </main>
+      {!manager && <MobileNav />}
+    </div>
   );
 }

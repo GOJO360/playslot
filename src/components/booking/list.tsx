@@ -8,12 +8,21 @@ import { BookingTime } from "./frame";
 import Notice from "./notice";
 
 const colors = {
-  pending: "bg-amber-100 text-amber-950",
-  confirmed: "bg-lime/60 text-navy",
-  declined: "bg-rose-100 text-rose-900",
-  cancelled: "bg-slate-100 text-slate-700",
-  expired: "bg-slate-100 text-slate-700",
-  completed: "bg-blue-100 text-blue-900",
+  pending: "bg-amber-100 text-amber-950 border border-amber-300/60",
+  confirmed: "bg-lime/60 text-navy border border-navy/15",
+  declined: "bg-rose-100 text-rose-900 border border-rose-200",
+  cancelled: "bg-slate-100 text-slate-700 border border-slate-200",
+  expired: "bg-slate-100 text-slate-700 border border-slate-200",
+  completed: "bg-blue-100 text-blue-900 border border-blue-200",
+};
+
+const labels: Record<keyof typeof colors, string> = {
+  pending: "Pending approval",
+  confirmed: "Confirmed",
+  declined: "Declined",
+  cancelled: "Cancelled",
+  expired: "Expired",
+  completed: "Completed",
 };
 
 export default function BookingList({ items, page, hasNext, params, venue }: {
@@ -28,8 +37,8 @@ export default function BookingList({ items, page, hasNext, params, venue }: {
         {items.map(b => (
           <li key={b.id} className={panel + (params.ref === b.id ? " ring-2 ring-navy/20" : "")}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className={"rounded-full px-3 py-1 text-sm font-bold capitalize " + colors[b.status]}>
-                {b.status}
+              <span className={"rounded-full px-3 py-1 text-xs font-bold " + colors[b.status]}>
+                {labels[b.status]}
               </span>
               <span className="font-mono text-xs text-slate-600">#{b.id.slice(0, 8).toUpperCase()}</span>
             </div>

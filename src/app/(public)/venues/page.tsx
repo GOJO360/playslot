@@ -3,10 +3,10 @@ import MobileNav from "../../../components/mobile-nav";
 import PageEffects from "../../../components/page-effects";
 import { directory } from "../../../lib/availability/directory";
 import { browseUrl, sameSport, sports as allSports } from "../../../lib/availability/proximity";
+import ArenaBooking from "../../../components/booking/arena-booking";
 import { DirectoryCards } from "../../../components/directory";
 import { catalogue, type Listing } from "../../../lib/availability/browse";
 import { clock, price, today, validDay, dayOffset } from "../../../lib/availability/time";
-import { durations, requestUrl } from "../../../lib/bookings/links";
 
 export const metadata = {
   title: "Browse venues | PlaySlot",
@@ -113,46 +113,6 @@ function VenueCard({ courts, href }: { courts: Listing[]; href: string }) {
   );
 }
 
-function Court({ court, date }: { court: Listing; date: string }) {
-  return (
-    <section className="rounded-3xl border border-navy/10 bg-white p-5 sm:p-7">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm font-bold text-slate-600">
-          {court.sport} · {price(court.price_pkr)} / 30 min
-        </p>
-        <span className="rounded-full bg-lime/50 px-3 py-1 text-xs font-bold text-navy">
-          {court.starts.length} open start {court.starts.length === 1 ? "time" : "times"}
-        </span>
-      </div>
-      <h2 className="mt-1 break-words font-display text-2xl font-bold">{court.court_name}</h2>
-      <p className="my-3 text-sm text-slate-600">Choose a duration to review your exact total quote before sending a request.</p>
-      <ul className="divide-y divide-navy/10">
-        {court.starts.map((s) => (
-          <li key={s.slot_ref} className="flex flex-wrap items-center gap-2 py-3">
-            <h3 className="w-full font-bold tabular-nums sm:w-20">{clock(s.starts_at)}</h3>
-            <div className="grid w-full grid-cols-3 gap-1.5 sm:flex-1">
-              {durations
-                .filter((n) => n <= s.max_minutes)
-                .map((n) => (
-                  <Link
-                    key={n}
-                    prefetch={false}
-                    href={requestUrl(date, s.slot_ref, n)}
-                    aria-label={court.court_name + " at " + clock(s.starts_at) + ", " + n + " min, " + price((court.price_pkr * n) / 30)}
-                    className="rounded-xl border border-navy/15 bg-ice px-1 py-2 text-center text-xs hover:bg-lime focus-visible:bg-lime"
-                  >
-                    <strong className="block text-sm">{n} min</strong>
-                    {price((court.price_pkr * n) / 30)}
-                  </Link>
-                ))}
-            </div>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
 export default async function Venues({ searchParams }: { searchParams: Promise<Filters> }) {
   const params = await searchParams;
   const now = today();
@@ -204,6 +164,55 @@ export default async function Venues({ searchParams }: { searchParams: Promise<F
 
   const hasActiveFilters = Boolean(sport || area || q || maxPrice || sort);
   const activeFilterCount = [sport, area, q, maxPrice, sort].filter(Boolean).length;
+
+  if (venue) {
+    const venueCourts = all.filter((c) => c.listing_ref === venue && c.starts.length > 0);
+    const dateBaseHref = browse({ sport, area, q, sort, maxPrice, venue });
+    return (
+      <div className="min-h-screen bg-ice pb-28 text-navy md:pb-16">
+        <main className="mx-auto max-w-6xl px-4 sm:px-8">
+          <nav className="flex flex-wrap items-center justify-between gap-3 py-5 text-sm font-bold">
+            <Link href="/" className="brand inline-flex items-center font-display">
+              <svg viewBox="0 0 44 40" fill="currentColor" aria-hidden="true">
+                <path d="M10 3h17C48 3 44 30 24 30h-8l-2 7H2z" />
+                <path fill="#BCEB52" d="M16 9l14 7-14 8z" />
+              </svg>
+              PlaySlot
+            </Link>
+            <div className="flex items-center gap-3 sm:gap-6">
+              <Link href="/ask" prefetch={false} className="rounded-full bg-lime px-4 py-2 text-navy hover:bg-[#a9d943]">
+                Ask PlaySlot
+              </Link>
+              <Link href="/account" prefetch={false} className="hover:underline">
+                Account
+              </Link>
+            </div>
+          </nav>
+
+          {!listings ? (
+            <p role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm font-semibold text-rose-950">
+              Couldn&apos;t load venue availability.{" "}
+              <a className="underline" href={browse({ ...filters, venue })}>
+                Try again
+              </a>
+            </p>
+          ) : (
+            <ArenaBooking
+              key={`${venue}-${date}`}
+              venueName={selected?.venue_name ?? "Venue availability"}
+              area={selected?.area ?? "Lahore"}
+              courts={venueCourts}
+              date={date}
+              todayStr={now}
+              backHref={browse(filters)}
+              dateBaseHref={dateBaseHref}
+            />
+          )}
+        </main>
+        <MobileNav />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-ice pb-28 text-navy md:pb-16">
@@ -432,12 +441,6 @@ export default async function Venues({ searchParams }: { searchParams: Promise<F
               </Link>
               . Real Lahore directory venues are listed below.
             </p>
-          </div>
-        ) : venue ? (
-          <div className="space-y-4">
-            {available.map((c) => (
-              <Court key={c.court_name} court={c} date={date} />
-            ))}
           </div>
         ) : (
           <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

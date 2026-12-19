@@ -107,20 +107,23 @@ export function Results({ reply, changeArea, language }: {
         )}
       </div>
       {reply.cards.map(card => (
-        <article key={card.href} className={panel}>
-          <h3 className="break-words text-lg font-bold">{card.venue} · {card.area}</h3>
-          <p className="mb-1 text-xs font-bold text-slate-600">Demo booking · distance unavailable</p>
-          <p className="mb-4 break-words text-sm text-slate-600">{card.court} · {card.sport}</p>
+        <article key={card.href} className={panel + " shadow-sm"}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="rounded-full bg-lime/45 px-3 py-1 text-xs font-bold text-navy">{card.sport}</span>
+            <span className="text-xs font-semibold text-slate-500">Demo booking · Manager approval</span>
+          </div>
+          <h3 className="mt-2.5 break-words font-display text-xl font-bold text-navy">{card.venue} · {card.area}</h3>
+          <p className="mb-4 break-words text-sm font-semibold text-slate-600">{card.court}</p>
           <BookingTime start={card.start} minutes={card.minutes} />
-          <div className="mt-4 rounded-xl bg-ice p-4 text-sm leading-relaxed">
-            <h4 className="font-bold">{t("Why this fits","Yeh waqt kyun theek hai?","یہ وقت کیوں مناسب ہے؟")}</h4>
-            <p>{t("This court is open for "+card.minutes+" minutes within "+windowText(saved)+".","Court "+windowText(saved)+" ke andar "+card.minutes+" minute ke liye khula hai.","کورٹ "+windowText(saved)+" کے دوران "+card.minutes+" منٹ کے لیے دستیاب ہے۔")} <bdi>{card.minutes / 30} × {price(card.total / (card.minutes / 30))} = {price(card.total)}</bdi>
+          <div className="mt-4 rounded-2xl border border-navy/10 bg-ice/80 p-4 text-sm leading-relaxed">
+            <h4 className="font-bold text-navy">{t("Why this fits","Yeh waqt kyun theek hai?","یہ وقت کیوں مناسب ہے؟")}</h4>
+            <p className="mt-1 text-slate-700">{t("This court is open for "+card.minutes+" minutes within "+windowText(saved)+".","Court "+windowText(saved)+" ke andar "+card.minutes+" minute ke liye khula hai.","کورٹ "+windowText(saved)+" کے دوران "+card.minutes+" منٹ کے لیے دستیاب ہے۔")} <bdi className="font-semibold tabular-nums">{card.minutes / 30} × {price(card.total / (card.minutes / 30))} = {price(card.total)}</bdi>
             {saved.max_total_pkr && t(" within your budget of "," aap ke budget mein "," آپ کے بجٹ کے اندر ")}{saved.max_total_pkr && price(saved.max_total_pkr)}</p>
           </div>
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
-            <p className="text-sm">Total <strong className="text-lg">{price(card.total)}</strong></p>
-            <Link href={card.href} prefetch={false} className="rounded-full bg-lime px-5 py-3 text-sm font-bold hover:bg-[#a9d943]">
-              {t("Review request","Darkhwast dekhein","درخواست دیکھیں")}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-navy/10 pt-4">
+            <p className="text-sm text-slate-600">Estimated total <strong className="ml-1 font-display text-xl tabular-nums text-navy">{price(card.total)}</strong></p>
+            <Link href={card.href} prefetch={false} className="inline-flex min-h-11 items-center rounded-full bg-lime px-5 py-2.5 text-sm font-bold text-navy hover:bg-[#a9d943]">
+              {t("Review & request →","Darkhwast dekhein →","درخواست دیکھیں ←")}
             </Link>
           </div>
         </article>
