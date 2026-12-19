@@ -2,6 +2,7 @@ import Link from "next/link";
 import { price } from "../../lib/availability/time";
 import { intervalDetails } from "../../lib/bookings/arena";
 import type { Booking } from "../../lib/bookings/history";
+import PrintTicketButton from "./print-ticket";
 
 const errors = new Map([
   ["conflict", "Scheduling conflict. One or more blocks are already reserved or manually blocked."],
@@ -97,6 +98,11 @@ export default function Notice({ code, booking }: { code?: string; booking?: Boo
               <p className="text-[11px] text-slate-500">
                 {isInstant ? "Payment is made at the venue" : "Pay at venue after approval"}
               </p>
+              {isInstant && (
+                <div className="mt-2">
+                  <PrintTicketButton />
+                </div>
+              )}
             </div>
           </div>
         )}

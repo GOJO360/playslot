@@ -18,7 +18,28 @@ export default async function ManagerPage({ searchParams }: {
 }) {
   const { denied, invalid } = await searchParams;
   const { venues, supabase } = await requireAccount("manager");
-  const { data: rows, error } = await supabase.rpc("venue_dashboard");
+  const [dashRes, ...opsResults] = await Promise.all([
+    supabase.rpc("venue_dashboard"),
+    ...venues.map((v) => supabase.rpc("manager_venue_summary", { p_venue: v.id })),
+  ]);
+  const { data: rows, error } = dashRes;
+  const opsByVenue = new Map(
+    venues.map((v, i) => {
+      const r = opsResults[i];
+      return [
+        v.id,
+        !r?.error && r?.data && typeof r.data === "object"
+          ? (r.data as {
+              today_confirmed: number;
+              upcoming_confirmed: number;
+              pending_legacy: number;
+              estimated_revenue_pkr: number;
+              open_slots_today: number;
+            })
+          : null,
+      ];
+    }),
+  );
   const data: Summary[] = Array.isArray(rows) ? rows : [];
   const summaries = new Map(data.map(row => [row.venue_id, row]));
   const day = data[0]?.play_date ?? today();
@@ -31,6 +52,7 @@ export default async function ManagerPage({ searchParams }: {
       <ul className="grid gap-5 md:grid-cols-2">
         {venues.map(venue => {
           const row = summaries.get(venue.id);
+          const ops = opsByVenue.get(venue.id);
           return (
             <li data-reveal key={venue.id} className={panel + " flex min-w-0 flex-col gap-5"}>
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -57,6 +79,24 @@ export default async function ManagerPage({ searchParams }: {
                   </dl>
                   {!row.open_blocks && !row.reserved && !row.blocked &&
                     <p className="mt-3 text-sm text-slate-600">No slots published today. Open the calendar to add time.</p>}
+                  {ops && (
+                    <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-navy/10 pt-3">
+                      <div className="rounded-xl bg-ice px-2 py-2.5 text-center">
+                        <dd className="text-lg font-bold tabular-nums text-navy">{ops.today_confirmed}</dd>
+                        <dt className="text-[11px] text-slate-600">Today confirmed</dt>
+                      </div>
+                      <div className="rounded-xl bg-ice px-2 py-2.5 text-center">
+                        <dd className="text-lg font-bold tabular-nums text-navy">{ops.upcoming_confirmed}</dd>
+                        <dt className="text-[11px] text-slate-600">Upcoming</dt>
+                      </div>
+                      <div className="rounded-xl bg-ice px-2 py-2.5 text-center">
+                        <dd className="text-sm font-bold tabular-nums text-navy">
+                          PKR {Number(ops.estimated_revenue_pkr).toLocaleString("en-US")}
+                        </dd>
+                        <dt className="text-[11px] text-slate-600">Est. month rev.*</dt>
+                      </div>
+                    </dl>
+                  )}
                 </div>
               )}
               <div className="mt-auto grid grid-cols-2 gap-2 text-center text-sm font-bold">
