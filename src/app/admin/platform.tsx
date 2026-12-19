@@ -139,12 +139,25 @@ export default async function Platform({ status }: { status?: string }) {
   const access = await supabase.rpc("is_platform_admin");
   if (access.error || access.data !== true) return null;
 
-  const [{ data, error }, statsRes] = await Promise.all([
+  const [{ data, error }, statsRes, usersPageRes, bookingsPageRes, eventsPageRes] = await Promise.all([
     supabase.rpc("platform_overview"),
     supabase.rpc("admin_overview_stats"),
+    supabase.rpc("admin_users_page", { p_search: null, p_role: null, p_page: 1, p_page_size: 20 }),
+    supabase.rpc("admin_bookings_page", { p_status: null, p_page: 1, p_page_size: 20 }),
+    supabase.rpc("admin_events_page", { p_action: null, p_page: 1, p_page_size: 25 }),
   ]);
   const stats = !statsRes.error && statsRes.data && typeof statsRes.data === "object"
     ? (statsRes.data as Record<string, number>)
+    : null;
+  type PageResult<T> = { total: number; page: number; page_size: number; items: T[] };
+  const usersPage = !usersPageRes.error && usersPageRes.data
+    ? (usersPageRes.data as PageResult<{ id: string; email: string; is_admin: boolean; is_reviewer: boolean; managed_venues: number }>)
+    : null;
+  const bookingsPage = !bookingsPageRes.error && bookingsPageRes.data
+    ? (bookingsPageRes.data as PageResult<{ id: string; status: string; venue_name: string; court_name: string; sport: string; player_email: string; quote_pkr: number; is_demo: boolean; created_at: string }>)
+    : null;
+  const eventsPage = !eventsPageRes.error && eventsPageRes.data
+    ? (eventsPageRes.data as PageResult<{ id: string; action: string; reason: string; actor_email: string; subject_email: string | null; venue_name: string | null; happened_at: string }>)
     : null;
   if (error || !data) {
     return (
@@ -330,11 +343,98 @@ export default async function Platform({ status }: { status?: string }) {
         </div>
       </details>
 
+      {usersPage && (
+        <details className={panel}>
+          <summary className="cursor-pointer py-1 text-base font-bold">
+            Paginated user directory ({usersPage.total} total · showing {usersPage.items.length})
+          </summary>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-navy/10 text-slate-600">
+                  <th className="py-2 pr-3 font-bold">Email</th>
+                  <th className="py-2 pr-3 font-bold">Role</th>
+                  <th className="py-2 font-bold">Venues managed</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-navy/10">
+                {usersPage.items.map((u) => (
+                  <tr key={u.id}>
+                    <td className="py-2 pr-3 font-medium">{u.email}</td>
+                    <td className="py-2 pr-3">
+                      {u.is_admin ? "Super Admin" : u.is_reviewer ? "Reviewer" : u.managed_venues > 0 ? "Manager" : "Player"}
+                    </td>
+                    <td className="py-2 tabular-nums">{u.managed_venues}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      )}
+
+      {bookingsPage && (
+        <details className={panel}>
+          <summary className="cursor-pointer py-1 text-base font-bold">
+            Cross-venue booking oversight ({bookingsPage.total} total · showing {bookingsPage.items.length})
+          </summary>
+          {!bookingsPage.items.length ? (
+            <p className="mt-3 text-sm text-slate-600">No bookings recorded yet.</p>
+          ) : (
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-navy/10 text-slate-600">
+                    <th className="py-2 pr-3 font-bold">Venue / Court</th>
+                    <th className="py-2 pr-3 font-bold">Player</th>
+                    <th className="py-2 pr-3 font-bold">Status</th>
+                    <th className="py-2 font-bold">Quote (PKR)</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-navy/10">
+                  {bookingsPage.items.map((b) => (
+                    <tr key={b.id}>
+                      <td className="py-2 pr-3 font-medium">
+                        {b.venue_name} · {b.court_name}
+                        {b.is_demo && <span className="ml-1.5 rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-bold">Demo</span>}
+                      </td>
+                      <td className="py-2 pr-3">{b.player_email ?? "Unknown"}</td>
+                      <td className="py-2 pr-3 font-bold uppercase">{b.status}</td>
+                      <td className="py-2 tabular-nums font-bold">{b.quote_pkr.toLocaleString("en-US")}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </details>
+      )}
+
       <details className={panel}>
         <summary className="cursor-pointer py-1 text-base font-bold">
-          Recent platform changes ({events.length})
+          Recent platform changes ({eventsPage ? eventsPage.total : events.length})
         </summary>
-        {!events.length ? (
+        {eventsPage ? (
+          !eventsPage.items.length ? (
+            <p className="mt-3 text-sm text-slate-600">No platform changes recorded yet.</p>
+          ) : (
+            <ul className="mt-3 divide-y divide-navy/10 text-sm">
+              {eventsPage.items.map((e) => (
+                <li className="py-2.5" key={e.id}>
+                  <p className="font-semibold">
+                    <span className="tabular-nums text-slate-600">
+                      {eventTimeFmt.format(new Date(e.happened_at))} PKT
+                    </span>{" "}
+                    · {e.actor_email ?? "Unknown"} · <span className="uppercase">{e.action}</span>
+                    {e.subject_email ? " " + e.subject_email : ""}
+                    {e.venue_name ? " · " + e.venue_name : ""}
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-600">Reason: {e.reason}</p>
+                </li>
+              ))}
+            </ul>
+          )
+        ) : !events.length ? (
           <p className="mt-3 text-sm text-slate-600">No platform changes recorded yet.</p>
         ) : (
           <ul className="mt-3 divide-y divide-navy/10 text-sm">
