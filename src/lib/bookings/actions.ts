@@ -16,7 +16,7 @@ function refreshBookings() {
 }
 
 function failure(error: { message: string }) {
-  const known = ["expired", "price_changed", "conflict", "forbidden", "key_reused", "already_decided", "instant_booking_disabled"];
+  const known = ["expired", "price_changed", "conflict", "forbidden", "key_reused", "already_decided", "instant_booking_disabled", "overlap_existing"];
   return known.includes(error.message) ? error.message : "failed";
 }
 
@@ -56,8 +56,14 @@ export async function submitRequest(form: FormData) {
     p_slot: slot, p_minutes: minutes, p_quote: total, p_key: key,
   });
   if (error) redirect(url + "&notice=" + failure(error) + "&key=" + key);
+  const { data: row } = await supabase
+    .from("bookings")
+    .select("status")
+    .eq("id", data)
+    .maybeSingle();
   refreshBookings();
-  redirect("/bookings?notice=confirmed_instant&ref=" + data);
+  const notice = row?.status === "confirmed" ? "confirmed_instant" : "received";
+  redirect("/bookings?notice=" + notice + "&ref=" + data);
 }
 
 export async function cancelBooking(form: FormData) {

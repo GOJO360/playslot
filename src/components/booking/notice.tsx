@@ -13,6 +13,7 @@ const errors = new Map([
   ["key_reused", "This submission was already used for a different request. Choose the time again."],
   ["invalid", "Check the selected court, start time and duration."],
   ["instant_booking_disabled", "Instant booking is not enabled for this venue yet. Please choose an available participating or demo venue."],
+  ["overlap_existing", "You already have an active reservation or pending request overlapping this time on this court."],
   ["failed", "The change could not be verified. Check the booking status before retrying."],
 ]);
 
