@@ -3,9 +3,9 @@ import { dayOffset, today } from "../lib/availability/time";
 import { browseUrl } from "../lib/availability/proximity";
 import { calendarUrl } from "../lib/availability/manager";
 
-export const panel = "rounded-3xl border border-navy/10 bg-white p-5 sm:p-6";
-export const field = "mt-1.5 block min-h-11 w-full min-w-0 rounded-xl border border-navy/20 bg-white px-3 py-2 text-base font-normal";
-export const primary = "min-h-11 rounded-full bg-lime px-5 py-3 font-bold text-navy hover:bg-[#a9d943]";
+export const panel = "rounded-2xl border border-navy/12 bg-white p-5 sm:p-6";
+export const field = "mt-1.5 block min-h-11 w-full min-w-0 rounded-lg border border-navy/20 bg-white px-3 py-2 text-base font-normal";
+export const primary = "min-h-11 rounded-lg bg-volt px-5 py-3 font-extrabold text-obsidian hover:bg-volt/90";
 
 type DayProps = { date: string; venue?: string; court?: string };
 const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" });
@@ -44,15 +44,15 @@ export function CalendarHeader({ date, venue, court, title, filters }: DayProps 
           </div>
         )}
       </nav>
-      <section className="mb-5 rounded-3xl bg-navy p-4 text-white sm:p-7">
+      <section className="flood-reveal mb-5 rounded-2xl border border-titanium/20 bg-obsidian p-4 text-glacier sm:p-7">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
-            <p className="eyebrow flex items-center gap-3 font-bold uppercase text-lime">
-              <span className="stripes" aria-hidden="true" />
+            <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-volt">
+              <span className="h-2 w-2 rounded-full bg-volt" aria-hidden="true" />
               {venue ? "Venue calendar" : "Court availability"}
             </p>
-            <h1 className="mb-2 mt-3 break-words text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>
-            <p className="text-sm text-slate-300">{longDay.format(new Date(date))} · PKT</p>
+            <h1 className="mb-2 mt-2 break-words font-display text-4xl font-extrabold uppercase tracking-tight sm:text-5xl">{title}</h1>
+            <p className="text-sm text-titanium">{longDay.format(new Date(date))} · Asia/Karachi (PKT)</p>
           </div>
           <form method="get" className={filters ? "grid w-full items-end gap-2 sm:grid-cols-4" : "flex w-full gap-2 sm:w-auto"}>
             {venue && <input type="hidden" name="venue" value={venue} />}

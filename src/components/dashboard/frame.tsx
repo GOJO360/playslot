@@ -25,20 +25,20 @@ export function Dashboard({ manager = false, hasVenues, heading, subtitle, actio
           </form>
         </div>
       </nav>
-      <section className="relative isolate overflow-hidden rounded-3xl bg-navy p-6 text-white sm:px-9 sm:py-8">
-        <svg viewBox="0 0 350 240" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2"
-          className="pointer-events-none absolute -right-24 top-1/2 -z-10 h-72 -translate-y-1/2 text-lime opacity-10 sm:-right-8 sm:opacity-30">
+      <section className="flood-reveal relative isolate overflow-hidden rounded-2xl border border-titanium/20 bg-obsidian p-6 text-glacier sm:px-9 sm:py-8">
+        <svg viewBox="0 0 350 240" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6"
+          className="pointer-events-none absolute -right-24 top-1/2 -z-10 h-72 -translate-y-1/2 text-volt opacity-15 sm:-right-8 sm:opacity-30">
           <g transform="rotate(-26 190 120)">
-            <rect x="56" y="38" width="330" height="164" rx="3" />
-            <path d="M221 38v164M114 38v164M328 38v164M114 120h214" />
+            <rect className="court-draw" x="56" y="38" width="330" height="164" rx="3" />
+            <path className="court-draw" d="M221 38v164M114 38v164M328 38v164M114 120h214" />
             <circle cx="160" cy="78" r="9" fill="currentColor" />
           </g>
         </svg>
-        <p className="eyebrow flex items-center gap-3 font-bold uppercase text-lime">
-          <span className="stripes" aria-hidden="true" />{manager ? "Venue manager" : "My account"}
+        <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-volt">
+          <span className="h-2 w-2 rounded-full bg-volt" aria-hidden="true" />{manager ? "Venue manager" : "My account"}
         </p>
-        <h1 className="mb-2 mt-4 max-w-xl break-words text-3xl font-bold tracking-tight sm:text-4xl">{heading}</h1>
-        <p className="max-w-xl break-words text-sm leading-relaxed text-slate-200">{subtitle}</p>
+        <h1 className="mb-2 mt-3 max-w-xl break-words font-display text-4xl font-extrabold uppercase tracking-tight sm:text-5xl">{heading}</h1>
+        <p className="max-w-xl break-words text-sm leading-relaxed text-titanium">{subtitle}</p>
         {actions}
       </section>
       {children}

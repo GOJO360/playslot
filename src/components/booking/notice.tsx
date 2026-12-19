@@ -30,9 +30,9 @@ export default function Notice({ code, booking }: { code?: string; booking?: Boo
       <section
         role="status"
         aria-label="Booking request ticket"
-        className="my-5 overflow-hidden rounded-3xl border border-navy/15 bg-white shadow-sm"
+        className="ticket-pop my-5 overflow-hidden rounded-2xl border-2 border-dashed border-volt bg-white shadow-sm"
       >
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-navy px-5 py-3.5 text-white sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-obsidian px-5 py-3.5 text-glacier sm:px-6">
           <div className="flex items-center gap-3">
             <span
               className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-lime text-sm font-bold text-navy animate-[pulse_1.2s_ease-in-out_1] motion-reduce:animate-none"
