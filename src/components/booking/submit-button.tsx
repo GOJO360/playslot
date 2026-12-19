@@ -9,9 +9,9 @@ export default function SubmitRequestButton() {
       type="submit"
       disabled={pending}
       aria-busy={pending}
-      className="min-h-12 w-full rounded-full bg-lime px-6 py-3 text-sm font-bold text-navy hover:bg-[#a9d943] disabled:cursor-not-allowed disabled:opacity-65 motion-reduce:transition-none"
+      className="min-h-12 w-full rounded-lg bg-volt px-6 py-3 text-sm font-extrabold text-obsidian hover:bg-volt/90 disabled:cursor-not-allowed disabled:opacity-65 motion-reduce:transition-none"
     >
-      {pending ? "Sending request…" : "Send booking request →"}
+      {pending ? "Confirming booking…" : "Confirm booking →"}
     </button>
   );
 }

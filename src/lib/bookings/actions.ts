@@ -57,7 +57,7 @@ export async function submitRequest(form: FormData) {
   });
   if (error) redirect(url + "&notice=" + failure(error) + "&key=" + key);
   refreshBookings();
-  redirect("/bookings?notice=received&ref=" + data);
+  redirect("/bookings?notice=confirmed_instant&ref=" + data);
 }
 
 export async function cancelBooking(form: FormData) {

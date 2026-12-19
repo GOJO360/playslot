@@ -14,7 +14,7 @@ import { findDuplicatePending } from "../../../../lib/bookings/history";
 import { durations, requestUrl, uuid } from "../../../../lib/bookings/links";
 
 export const metadata = {
-  title: "Review booking request | PlaySlot",
+  title: "Confirm instant booking | PlaySlot",
   robots: { index: false, follow: false },
 };
 
@@ -40,8 +40,8 @@ export default async function Review({ searchParams }: { searchParams: Promise<P
     <BookingFrame
       wide
       findHref={back}
-      title="Review booking request"
-      subtitle="Verify your court, session time, and exact PKR total before submitting. No online payment is collected."
+      title="Confirm instant booking"
+      subtitle="Verify your court, session time, and exact PKR total. Your slot is reserved immediately — payment is made at the venue."
     >
       {/* 3-step checkout progress indicator */}
       <ol
@@ -54,11 +54,11 @@ export default async function Review({ searchParams }: { searchParams: Promise<P
         </li>
         <li className="flex items-center gap-2 text-navy" aria-current="step">
           <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-navy text-lime">2</span>
-          <span className="truncate">2. Review request</span>
+          <span className="truncate">2. Confirm booking</span>
         </li>
         <li className="flex items-center gap-2 text-slate-400">
           <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-navy/15 bg-ice text-slate-500">3</span>
-          <span className="truncate">3. Venue approval</span>
+          <span className="truncate">3. Instant ticket</span>
         </li>
       </ol>
 
@@ -93,9 +93,9 @@ export default async function Review({ searchParams }: { searchParams: Promise<P
 
               <div className="mt-5 grid gap-3 sm:grid-cols-2">
                 <div className="rounded-2xl border border-navy/10 bg-white p-4">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-navy">Venue approval required</h3>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-navy">Instant Booking · Pay at venue</h3>
                   <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-                    Submitting sends a booking request to the assigned venue manager. Until approved, this slot stays open to other players.
+                    Confirming immediately reserves every required 30-minute block atomically so no one else can double-book your court. Payment is collected at the venue.
                   </p>
                 </div>
                 <div className="rounded-2xl border border-navy/10 bg-white p-4">

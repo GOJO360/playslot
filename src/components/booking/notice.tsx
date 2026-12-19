@@ -23,31 +23,34 @@ const updates = new Map([
 export default function Notice({ code, booking }: { code?: string; booking?: Booking | null }) {
   if (!code) return null;
 
-  if (code === "received" || code === "already_requested") {
+  if (code === "confirmed_instant" || code === "received" || code === "already_requested") {
+    const isInstant = code === "confirmed_instant";
     const isDuplicate = code === "already_requested";
     const timing = booking ? intervalDetails(booking.starts_at, booking.minutes) : null;
     return (
       <section
         role="status"
-        aria-label="Booking request ticket"
+        aria-label={isInstant ? "Confirmed reservation ticket" : "Booking request ticket"}
         className="ticket-pop my-5 overflow-hidden rounded-2xl border-2 border-dashed border-volt bg-white shadow-sm"
       >
         <div className="flex flex-wrap items-center justify-between gap-3 bg-obsidian px-5 py-3.5 text-glacier sm:px-6">
           <div className="flex items-center gap-3">
             <span
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-lime text-sm font-bold text-navy animate-[pulse_1.2s_ease-in-out_1] motion-reduce:animate-none"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-volt text-sm font-extrabold text-obsidian"
               aria-hidden="true"
             >
               ✓
             </span>
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-lime">
-                {isDuplicate ? "Already requested" : "Request submitted"}
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-volt">
+                {isInstant ? "Instant Booking Confirmed" : isDuplicate ? "Already booked / requested" : "Request submitted"}
               </p>
-              <h2 className="font-display text-base font-bold sm:text-lg">
-                {isDuplicate
-                  ? "Your pending request is already active"
-                  : "Sent to venue manager for approval"}
+              <h2 className="font-display text-lg font-bold uppercase sm:text-xl">
+                {isInstant
+                  ? "Your court is locked in — payment at venue"
+                  : isDuplicate
+                    ? "Your active booking or request already exists"
+                    : "Sent to venue manager for approval"}
               </h2>
             </div>
           </div>
@@ -57,8 +60,14 @@ export default function Notice({ code, booking }: { code?: string; booking?: Boo
                 #{booking.id.slice(0, 8).toUpperCase()}
               </span>
             )}
-            <span className="rounded-full bg-amber-300/20 px-3 py-1 text-xs font-bold text-amber-200">
-              Pending approval
+            <span
+              className={
+                isInstant
+                  ? "rounded-full bg-emerald-g/20 px-3 py-1 text-xs font-bold text-emerald-g"
+                  : "rounded-full bg-amber-g/20 px-3 py-1 text-xs font-bold text-amber-g"
+              }
+            >
+              {isInstant ? "Confirmed" : "Pending approval"}
             </span>
           </div>
         </div>
@@ -85,7 +94,9 @@ export default function Notice({ code, booking }: { code?: string; booking?: Boo
               <p className="mt-0.5 font-display text-xl font-bold tabular-nums text-navy">
                 {price(booking.quote_pkr)}
               </p>
-              <p className="text-[11px] text-slate-500">Pay at venue after approval</p>
+              <p className="text-[11px] text-slate-500">
+                {isInstant ? "Payment is made at the venue" : "Pay at venue after approval"}
+              </p>
             </div>
           </div>
         )}
