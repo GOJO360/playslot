@@ -13,6 +13,8 @@ const examples = {
   English: "Padel in Gulberg tomorrow for 60 minutes. Ali is free 6–8 pm and Sara 7–9 pm. Max PKR 3,000 total.",
   "Roman Urdu": "Kal Gulberg mein padel 60 minute ke liye. Ali shaam 6 se 8 aur Sara shaam 7 se 9 free hain. Kul budget 3000 rupay.",
   اردو: "کل گلبرگ میں پیڈل ایک گھنٹے کے لیے۔ علی شام چھ سے آٹھ اور سارہ سات سے نو بجے تک فارغ ہیں۔ کل بجٹ ۳۰۰۰ روپے ہے۔",
+  "Budget DHA": "Padel in DHA tomorrow for 60 minutes between 6 pm and 9 pm under PKR 3,500 total.",
+  "Quick Badminton": "Badminton in Gulberg tomorrow evening for 60 minutes under PKR 1,500 total.",
 };
 
 type Command = { query: string; continuation?: string } | { searchId: string; area?: string };

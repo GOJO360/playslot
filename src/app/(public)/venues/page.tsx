@@ -1,4 +1,5 @@
 import Link from "next/link";
+import MobileNav from "../../../components/mobile-nav";
 import PageEffects from "../../../components/page-effects";
 import { directory } from "../../../lib/availability/directory";
 import { browseUrl, sameSport, sports as allSports } from "../../../lib/availability/proximity";
@@ -7,10 +8,14 @@ import { catalogue, type Listing } from "../../../lib/availability/browse";
 import { clock, price, today, validDay, dayOffset } from "../../../lib/availability/time";
 import { durations, requestUrl } from "../../../lib/bookings/links";
 
-export const metadata = { title: "Browse venues | PlaySlot" };
-type Filters = { sport?: string; area?: string; date?: string; venue?: string };
-const field = "mt-1 block min-h-12 w-full min-w-0 rounded-xl border border-navy/20 bg-white px-3 text-base font-normal text-navy";
-const button = "rounded-xl bg-lime px-5 py-3 font-bold text-navy hover:bg-[#a9d943]";
+export const metadata = {
+  title: "Browse venues | PlaySlot",
+  description: "Filter Lahore indoor sports venues by sport, neighbourhood, price, and Karachi date.",
+};
+
+type Filters = { sport?: string; area?: string; date?: string; venue?: string; q?: string; sort?: string; maxPrice?: string };
+const field = "mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-navy/20 bg-white px-3 text-sm font-medium text-navy";
+const button = "rounded-xl bg-lime px-5 py-3 text-sm font-bold text-navy hover:bg-[#a9d943]";
 const unique = (items: string[]) => Array.from(new Set(items)).sort();
 const longDay = new Intl.DateTimeFormat("en-GB", { dateStyle: "full", timeZone: "UTC" });
 
@@ -21,15 +26,26 @@ function browse(filters: Filters) {
 }
 
 function CourtArt({ sport }: { sport: string }) {
-  const color = ({ Padel: "#18549c", Futsal: "#166658", Badminton: "#60449e",
-    "Table tennis": "#ae462b" } as Record<string, string>)[sport] ?? "#214363";
+  const color = ({
+    Padel: "#18549c",
+    Futsal: "#166658",
+    Badminton: "#60449e",
+    "Table tennis": "#ae462b",
+    "Indoor Cricket": "#0f766e",
+  } as Record<string, string>)[sport] ?? "#214363";
   return (
     <svg className="h-32 w-full" viewBox="0 0 360 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <rect width="360" height="130" fill={color} />
       <g transform="rotate(-18 190 60)" fill="none" stroke="white" strokeWidth="2" opacity=".65">
         <path d="M25 -21H365V154H25Z M195 -21V154 M25 0H365 M25 132H365" />
-        {sport === "Futsal" ? <><circle cx="195" cy="66" r="42" /><path d="M25 12a54 54 0 0 1 0 108M365 12a54 54 0 0 0 0 108" /></>
-          : <path d="M90 -21V154 M300 -21V154 M90 66H300 M195 -21V154" />}
+        {sport === "Futsal" ? (
+          <>
+            <circle cx="195" cy="66" r="42" />
+            <path d="M25 12a54 54 0 0 1 0 108M365 12a54 54 0 0 0 0 108" />
+          </>
+        ) : (
+          <path d="M90 -21V154 M300 -21V154 M90 66H300 M195 -21V154" />
+        )}
       </g>
       <ellipse cx="269" cy="100" rx="27" ry="7" fill="#101B2D" opacity=".4" />
       {sport === "Badminton" ? (
@@ -55,21 +71,43 @@ function CourtArt({ sport }: { sport: string }) {
 
 function VenueCard({ courts, href }: { courts: Listing[]; href: string }) {
   const first = courts[0];
-  const starts = unique(courts.flatMap(c => c.starts.map(s => clock(s.starts_at))));
+  const starts = unique(courts.flatMap((c) => c.starts.map((s) => clock(s.starts_at))));
+  const minPrice = Math.min(...courts.map((c) => c.price_pkr));
   return (
     <li data-reveal="">
-      <Link className="group block h-full overflow-hidden rounded-3xl border border-navy/10 bg-white hover:border-navy/50" href={href} prefetch={false}>
-        <CourtArt sport={first.sport} />
-        <div className="p-5">
-          <p className="text-sm font-bold text-slate-600">{first.area} · {unique(courts.map(c => c.sport)).join(" / ")}</p>
-          <h2 className="mt-1 break-words text-xl font-bold tracking-tight">{first.venue_name}</h2>
-          <p className="mt-3 text-sm">From <strong>{price(Math.min(...courts.map(c => c.price_pkr)))}</strong> / 30 min</p>
-          <div className="mt-4 flex flex-wrap items-center gap-2 text-sm tabular-nums">
-            {starts.slice(0, 3).map(s => <span key={s} className="rounded-lg bg-ice px-2 py-1">{s}</span>)}
-            {starts.length > 3 && <span>+{starts.length - 3}</span>}
+      <Link
+        className="group flex h-full flex-col justify-between overflow-hidden rounded-3xl border border-navy/10 bg-white transition-colors hover:border-navy/50 motion-reduce:transition-none"
+        href={href}
+        prefetch={false}
+      >
+        <div>
+          <CourtArt sport={first.sport} />
+          <div className="p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-bold text-slate-600">
+                {first.area} · {unique(courts.map((c) => c.sport)).join(" / ")}
+              </p>
+              <span className="rounded-full bg-lime/45 px-2.5 py-0.5 text-[11px] font-bold text-navy">
+                Demo live slots
+              </span>
+            </div>
+            <h2 className="mt-1.5 break-words font-display text-xl font-bold tracking-tight">{first.venue_name}</h2>
+            <p className="mt-2.5 text-sm">
+              From <strong className="tabular-nums">{price(minPrice)}</strong> / 30 min
+            </p>
+            <div className="mt-4 flex flex-wrap items-center gap-1.5 text-xs font-semibold tabular-nums">
+              {starts.slice(0, 4).map((s) => (
+                <span key={s} className="rounded-lg bg-ice px-2.5 py-1 text-navy">
+                  {s}
+                </span>
+              ))}
+              {starts.length > 4 && <span className="text-slate-500">+{starts.length - 4} more</span>}
+            </div>
           </div>
-          <p className="mt-4 border-t pt-3 text-sm font-bold group-hover:underline">View courts & times <span aria-hidden="true">→</span></p>
         </div>
+        <p className="border-t border-navy/10 px-5 py-3.5 text-sm font-bold group-hover:underline">
+          View courts &amp; book <span aria-hidden="true">→</span>
+        </p>
       </Link>
     </li>
   );
@@ -78,21 +116,35 @@ function VenueCard({ courts, href }: { courts: Listing[]; href: string }) {
 function Court({ court, date }: { court: Listing; date: string }) {
   return (
     <section className="rounded-3xl border border-navy/10 bg-white p-5 sm:p-7">
-      <p className="text-sm font-bold text-slate-600">{court.sport} · {price(court.price_pkr)} / 30 min</p>
-      <h2 className="mt-1 break-words text-2xl font-bold">{court.court_name}</h2>
-      <p className="my-3 text-sm text-slate-600">Choose a duration to review your request. Prices are totals.</p>
-      <ul className="divide-y">
-        {court.starts.map(s => (
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm font-bold text-slate-600">
+          {court.sport} · {price(court.price_pkr)} / 30 min
+        </p>
+        <span className="rounded-full bg-lime/50 px-3 py-1 text-xs font-bold text-navy">
+          {court.starts.length} open start {court.starts.length === 1 ? "time" : "times"}
+        </span>
+      </div>
+      <h2 className="mt-1 break-words font-display text-2xl font-bold">{court.court_name}</h2>
+      <p className="my-3 text-sm text-slate-600">Choose a duration to review your exact total quote before sending a request.</p>
+      <ul className="divide-y divide-navy/10">
+        {court.starts.map((s) => (
           <li key={s.slot_ref} className="flex flex-wrap items-center gap-2 py-3">
             <h3 className="w-full font-bold tabular-nums sm:w-20">{clock(s.starts_at)}</h3>
             <div className="grid w-full grid-cols-3 gap-1.5 sm:flex-1">
-              {durations.filter(n => n <= s.max_minutes).map(n => (
-                <Link key={n} prefetch={false} href={requestUrl(date, s.slot_ref, n)}
-                  aria-label={court.court_name + " at " + clock(s.starts_at) + ", " + n + " min, " + price(court.price_pkr * n / 30)}
-                  className="rounded-xl border border-navy/15 bg-ice px-1 py-2 text-center text-xs hover:bg-lime focus-visible:bg-lime">
-                  <strong className="block text-sm">{n} min</strong>{price(court.price_pkr * n / 30)}
-                </Link>
-              ))}
+              {durations
+                .filter((n) => n <= s.max_minutes)
+                .map((n) => (
+                  <Link
+                    key={n}
+                    prefetch={false}
+                    href={requestUrl(date, s.slot_ref, n)}
+                    aria-label={court.court_name + " at " + clock(s.starts_at) + ", " + n + " min, " + price((court.price_pkr * n) / 30)}
+                    className="rounded-xl border border-navy/15 bg-ice px-1 py-2 text-center text-xs hover:bg-lime focus-visible:bg-lime"
+                  >
+                    <strong className="block text-sm">{n} min</strong>
+                    {price((court.price_pkr * n) / 30)}
+                  </Link>
+                ))}
             </div>
           </li>
         ))}
@@ -107,65 +159,217 @@ export default async function Venues({ searchParams }: { searchParams: Promise<F
   const date = validDay(params.date) && params.date >= now ? params.date : dayOffset(now, 1);
   const [listings, directoryRows] = await Promise.all([catalogue(date), directory()]);
   const all = listings ?? [];
-  const sports = unique([...allSports, ...all.filter(c => !params.venue || c.listing_ref === params.venue).map(c => c.sport)]);
-  const areas = unique([...all.map(c => c.area), ...(directoryRows ?? []).map(v => v.area)]);
+  const sports = unique([...allSports, ...all.filter((c) => !params.venue || c.listing_ref === params.venue).map((c) => c.sport)]);
+  const areas = unique([...all.map((c) => c.area), ...(directoryRows ?? []).map((v) => v.area)]);
   const sport = typeof params.sport === "string" ? params.sport : "";
   const area = typeof params.area === "string" ? params.area : "";
   const venue = typeof params.venue === "string" ? params.venue : "";
-  const selected = all.find(c => c.listing_ref === venue);
-  const filters = { date, sport, area };
-  const available = all.filter(c => c.starts.length && (!sport || sameSport(c.sport, sport)) &&
-    (!area || c.area === area) && (!venue || c.listing_ref === venue));
-  const groups = new Map<string, Listing[]>();
+  const q = typeof params.q === "string" ? params.q.trim().slice(0, 80) : "";
+  const sort = typeof params.sort === "string" && ["price_asc", "price_desc", "name"].includes(params.sort) ? params.sort : "";
+  const maxPriceNum = Number(params.maxPrice);
+  const maxPrice = Number.isFinite(maxPriceNum) && maxPriceNum > 0 ? String(maxPriceNum) : "";
+
+  const selected = all.find((c) => c.listing_ref === venue);
+  const filters: Filters = { date, sport, area, q, sort, maxPrice };
+  const qLower = q.toLowerCase();
+
+  const available = all.filter(
+    (c) =>
+      c.starts.length &&
+      (!sport || sameSport(c.sport, sport)) &&
+      (!area || c.area === area) &&
+      (!venue || c.listing_ref === venue) &&
+      (!maxPrice || c.price_pkr <= Number(maxPrice)) &&
+      (!qLower ||
+        c.venue_name.toLowerCase().includes(qLower) ||
+        c.area.toLowerCase().includes(qLower) ||
+        c.sport.toLowerCase().includes(qLower)),
+  );
+
+  const groupsMap = new Map<string, Listing[]>();
   for (const c of available) {
-    const courts = groups.get(c.listing_ref) ?? [];
+    const courts = groupsMap.get(c.listing_ref) ?? [];
     courts.push(c);
-    groups.set(c.listing_ref, courts);
+    groupsMap.set(c.listing_ref, courts);
   }
+
+  const grouped = Array.from(groupsMap.entries());
+  if (sort === "price_asc") {
+    grouped.sort((a, b) => Math.min(...a[1].map((c) => c.price_pkr)) - Math.min(...b[1].map((c) => c.price_pkr)));
+  } else if (sort === "price_desc") {
+    grouped.sort((a, b) => Math.min(...b[1].map((c) => c.price_pkr)) - Math.min(...a[1].map((c) => c.price_pkr)));
+  } else if (sort === "name") {
+    grouped.sort((a, b) => a[1][0].venue_name.localeCompare(b[1][0].venue_name));
+  }
+
+  const hasActiveFilters = Boolean(sport || area || q || maxPrice || sort);
+
   return (
-    <main className="mx-auto max-w-6xl px-4 pb-24 text-navy sm:px-8">
-      <nav className="flex flex-wrap items-center justify-between gap-3 py-5 text-sm font-bold">
-        <Link href="/" className="brand inline-flex items-center"><svg viewBox="0 0 44 40" fill="currentColor" aria-hidden="true">
-            <path d="M10 3h17C48 3 44 30 24 30h-8l-2 7H2z" />
-            <path fill="#BCEB52" d="M16 9l14 7-14 8z" />
-          </svg>PlaySlot</Link>
-        <div className="flex items-center gap-3 sm:gap-6">
-          <Link href="/ask" className="rounded-full bg-lime px-3 py-2">Ask PlaySlot</Link>
-          <Link href="/account">Account</Link>
-        </div>
-      </nav>
-      {venue && <Link className="mb-4 inline-block font-bold underline" href={browse(filters)}>← All venues</Link>}
-      <section className="rounded-3xl bg-navy p-5 text-white sm:p-8">
-        <p className="eyebrow font-bold uppercase text-lime">{selected?.area ?? "Indoor sports"}</p>
-        <h1 className="my-3 break-words text-4xl font-bold sm:text-5xl">{venue ? selected?.venue_name ?? "Venue availability" : "Browse venues"}</h1>
-        <form key={browse({ ...filters, venue })} action="/venues" className={"mt-5 grid items-end gap-3 text-sm font-bold sm:grid-cols-2 " + (venue ? "lg:grid-cols-3" : "lg:grid-cols-4")}>
-          {venue && <input type="hidden" name="venue" value={venue} />}
-          {([["sport", "Sport", sports, sport], ["area", "Area", areas, area]] as const).map(([name, label, items, value]) =>
-            venue && name === "area" ? <input key={name} type="hidden" name={name} value={value} /> :
-              <label key={name}>{label}
-                <select className={field} name={name} defaultValue={value}>
-                  <option value="">All {label.toLowerCase()}s</option>
-                  {unique([...items, ...(value ? [value] : [])]).map(x => <option key={x}>{x}</option>)}
+    <div className="min-h-screen bg-ice pb-24 text-navy md:pb-16">
+      <main className="mx-auto max-w-6xl px-4 sm:px-8">
+        <nav className="flex flex-wrap items-center justify-between gap-3 py-5 text-sm font-bold">
+          <Link href="/" className="brand inline-flex items-center font-display">
+            <svg viewBox="0 0 44 40" fill="currentColor" aria-hidden="true">
+              <path d="M10 3h17C48 3 44 30 24 30h-8l-2 7H2z" />
+              <path fill="#BCEB52" d="M16 9l14 7-14 8z" />
+            </svg>
+            PlaySlot
+          </Link>
+          <div className="flex items-center gap-3 sm:gap-6">
+            <Link href="/ask" prefetch={false} className="rounded-full bg-lime px-4 py-2 text-navy hover:bg-[#a9d943]">
+              Ask PlaySlot
+            </Link>
+            <Link href="/account" prefetch={false} className="hover:underline">
+              Account
+            </Link>
+          </div>
+        </nav>
+
+        {venue && (
+          <Link className="mb-4 inline-flex min-h-11 items-center font-bold underline underline-offset-4" href={browse(filters)}>
+            ← All venues
+          </Link>
+        )}
+
+        <section className="rounded-3xl bg-navy p-5 text-white sm:p-8">
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-lime">
+            {selected?.area ?? "Lahore indoor sports"}
+          </p>
+          <h1 className="my-2 break-words font-display text-3xl font-bold sm:text-5xl">
+            {venue ? selected?.venue_name ?? "Venue availability" : "Browse venues"}
+          </h1>
+
+          <form
+            key={browse({ ...filters, venue })}
+            action="/venues"
+            className="mt-5 grid items-end gap-3 text-xs font-bold uppercase tracking-wider text-slate-200 sm:grid-cols-2 lg:grid-cols-6"
+          >
+            {venue && <input type="hidden" name="venue" value={venue} />}
+            <label className="lg:col-span-2">
+              Search
+              <input
+                type="search"
+                name="q"
+                defaultValue={q}
+                placeholder="Venue name or neighbourhood…"
+                className={field}
+              />
+            </label>
+            <label>
+              Sport
+              <select className={field} name="sport" defaultValue={sport}>
+                <option value="">All sports</option>
+                {unique([...sports, ...(sport ? [sport] : [])]).map((x) => (
+                  <option key={x}>{x}</option>
+                ))}
+              </select>
+            </label>
+            {venue ? (
+              <input type="hidden" name="area" value={area} />
+            ) : (
+              <label>
+                Area
+                <select className={field} name="area" defaultValue={area}>
+                  <option value="">All areas</option>
+                  {unique([...areas, ...(area ? [area] : [])]).map((x) => (
+                    <option key={x}>{x}</option>
+                  ))}
                 </select>
-              </label>)}
-          <label className="min-w-0">Date
-            <input name="date" type="date" required min={now} defaultValue={date} className={field} />
-          </label>
-          <button className={button + " min-h-12"}>{venue ? "Show times" : "Show venues"}</button>
-        </form>
-      </section>
-      <div className="my-5 flex flex-wrap items-center justify-between gap-3 text-sm">
-        <p><strong>{longDay.format(new Date(date))}</strong> · Karachi time</p>
-        <Link data-find href={browseUrl("/find", filters)} className="font-bold underline underline-offset-4">Find by time</Link>
-      </div>
-      <p className="mb-3 text-sm font-bold">Demo venues show simulated prices and times. <Link href="/list-venue" className="underline">List your venue</Link></p>
-      {!listings ? <p role="alert">Couldn’t load venues. <a className="underline" href={browse({ ...filters, venue })}>Try again</a></p>
-        : !available.length ? <p className="rounded-2xl bg-white p-5">No open courts for this selection. Try another date or <Link className="underline" href={browse({ date })}>clear filters</Link>.</p>
-        : venue ? <div className="space-y-4">{available.map(c => <Court key={c.court_name} court={c} date={date} />)}</div>
-        : <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{Array.from(groups, ([ref, courts]) =>
-          <VenueCard key={ref} courts={courts} href={browse({ ...filters, venue: ref })} />)}</ul>}
-      {!venue && <DirectoryCards venues={directoryRows} sport={sport} area={area} />}
-      <PageEffects key={browse({ ...filters, venue })} findHref={browseUrl("/find", filters)} />
-    </main>
+              </label>
+            )}
+            <label>
+              Date
+              <input name="date" type="date" required min={now} defaultValue={date} className={field} />
+            </label>
+            <button className={button + " min-h-11"}>{venue ? "Show times" : "Show venues"}</button>
+
+            {!venue && (
+              <>
+                <label className="lg:col-span-2">
+                  Max price / 30 min
+                  <select className={field} name="maxPrice" defaultValue={maxPrice}>
+                    <option value="">Any price</option>
+                    <option value="1000">Up to PKR 1,000</option>
+                    <option value="1500">Up to PKR 1,500</option>
+                    <option value="2500">Up to PKR 2,500</option>
+                  </select>
+                </label>
+                <label className="lg:col-span-2">
+                  Sort demo venues
+                  <select className={field} name="sort" defaultValue={sort}>
+                    <option value="">Recommended</option>
+                    <option value="price_asc">Price: Low to high</option>
+                    <option value="price_desc">Price: High to low</option>
+                    <option value="name">Name: A–Z</option>
+                  </select>
+                </label>
+              </>
+            )}
+          </form>
+        </section>
+
+        <div className="my-5 flex flex-wrap items-center justify-between gap-3 text-sm">
+          <div className="flex flex-wrap items-center gap-2">
+            <p>
+              <strong>{longDay.format(new Date(date))}</strong> · Karachi time
+            </p>
+            {hasActiveFilters && !venue && (
+              <Link
+                href={browse({ date })}
+                className="rounded-full border border-navy/20 bg-white px-3 py-1 text-xs font-bold text-navy hover:border-navy"
+              >
+                Clear filters ×
+              </Link>
+            )}
+          </div>
+          <Link data-find href={browseUrl("/find", { date, sport, area })} className="font-bold underline underline-offset-4">
+            Find by time →
+          </Link>
+        </div>
+
+        <p className="mb-4 text-sm font-semibold text-slate-700">
+          Demo venues ({grouped.length}) show simulated prices and bookable times.{" "}
+          <Link href="/list-venue" prefetch={false} className="font-bold text-navy underline underline-offset-4">
+            List your venue
+          </Link>
+        </p>
+
+        {!listings ? (
+          <p role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm font-semibold text-rose-950">
+            Couldn&apos;t load venues.{" "}
+            <a className="underline" href={browse({ ...filters, venue })}>
+              Try again
+            </a>
+          </p>
+        ) : !grouped.length ? (
+          <div className="rounded-2xl border border-navy/10 bg-white p-6 text-sm">
+            <p className="font-bold">No bookable demo courts match this filter.</p>
+            <p className="mt-1 text-slate-600">
+              Try another date, raise the max price, or{" "}
+              <Link className="font-bold text-navy underline" href={browse({ date })}>
+                clear all filters
+              </Link>
+              . Real Lahore directory venues are listed below.
+            </p>
+          </div>
+        ) : venue ? (
+          <div className="space-y-4">
+            {available.map((c) => (
+              <Court key={c.court_name} court={c} date={date} />
+            ))}
+          </div>
+        ) : (
+          <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {grouped.map(([ref, courts]) => (
+              <VenueCard key={ref} courts={courts} href={browse({ ...filters, venue: ref })} />
+            ))}
+          </ul>
+        )}
+
+        {!venue && <DirectoryCards venues={directoryRows} sport={sport} area={area} query={q} />}
+        <PageEffects key={browse({ ...filters, venue })} findHref={browseUrl("/find", { date, sport, area })} />
+      </main>
+      <MobileNav />
+    </div>
   );
 }
