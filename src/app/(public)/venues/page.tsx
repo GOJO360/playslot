@@ -203,9 +203,10 @@ export default async function Venues({ searchParams }: { searchParams: Promise<F
   }
 
   const hasActiveFilters = Boolean(sport || area || q || maxPrice || sort);
+  const activeFilterCount = [sport, area, q, maxPrice, sort].filter(Boolean).length;
 
   return (
-    <div className="min-h-screen bg-ice pb-24 text-navy md:pb-16">
+    <div className="min-h-screen bg-ice pb-28 text-navy md:pb-16">
       <main className="mx-auto max-w-6xl px-4 sm:px-8">
         <nav className="flex flex-wrap items-center justify-between gap-3 py-5 text-sm font-bold">
           <Link href="/" className="brand inline-flex items-center font-display">
@@ -231,18 +232,98 @@ export default async function Venues({ searchParams }: { searchParams: Promise<F
           </Link>
         )}
 
-        <section className="rounded-3xl bg-navy p-5 text-white sm:p-8">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-lime">
-            {selected?.area ?? "Lahore indoor sports"}
-          </p>
-          <h1 className="my-2 break-words font-display text-3xl font-bold sm:text-5xl">
-            {venue ? selected?.venue_name ?? "Venue availability" : "Browse venues"}
-          </h1>
+        <section className="rounded-3xl bg-navy p-5 text-white sm:p-7">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-lime">
+                {selected?.area ?? "Lahore indoor sports"}
+              </p>
+              <h1 className="my-1.5 break-words font-display text-3xl font-bold sm:text-5xl">
+                {venue ? selected?.venue_name ?? "Venue availability" : "Browse venues"}
+              </h1>
+            </div>
+            {hasActiveFilters && (
+              <span className="rounded-full bg-lime/20 px-3 py-1 text-xs font-bold text-lime">
+                {activeFilterCount} active {activeFilterCount === 1 ? "filter" : "filters"}
+              </span>
+            )}
+          </div>
+
+          <details open={hasActiveFilters} className="group mt-4 md:hidden">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-2xl border border-white/15 bg-white/10 px-4 py-2.5 text-sm font-bold text-white">
+              <span>{hasActiveFilters ? `Filters & sort (${activeFilterCount} active)` : "Search, filter & sort venues"}</span>
+              <span className="text-lime group-open:rotate-180 transition-transform" aria-hidden="true">▾</span>
+            </summary>
+            <form
+              key={"m-" + browse({ ...filters, venue })}
+              action="/venues"
+              className="mt-3 grid gap-3 text-xs font-bold uppercase tracking-wider text-slate-200"
+            >
+              {venue && <input type="hidden" name="venue" value={venue} />}
+              <label>
+                Search
+                <input type="search" name="q" defaultValue={q} placeholder="Venue name or neighbourhood…" className={field} />
+              </label>
+              <div className="grid grid-cols-2 gap-3">
+                <label>
+                  Sport
+                  <select className={field} name="sport" defaultValue={sport}>
+                    <option value="">All sports</option>
+                    {unique([...sports, ...(sport ? [sport] : [])]).map((x) => (
+                      <option key={x}>{x}</option>
+                    ))}
+                  </select>
+                </label>
+                {venue ? (
+                  <input type="hidden" name="area" value={area} />
+                ) : (
+                  <label>
+                    Area
+                    <select className={field} name="area" defaultValue={area}>
+                      <option value="">All areas</option>
+                      {unique([...areas, ...(area ? [area] : [])]).map((x) => (
+                        <option key={x}>{x}</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <label>
+                  Date
+                  <input name="date" type="date" required min={now} defaultValue={date} className={field} />
+                </label>
+                {!venue && (
+                  <label>
+                    Max price
+                    <select className={field} name="maxPrice" defaultValue={maxPrice}>
+                      <option value="">Any price</option>
+                      <option value="1000">≤ PKR 1,000</option>
+                      <option value="1500">≤ PKR 1,500</option>
+                      <option value="2500">≤ PKR 2,500</option>
+                    </select>
+                  </label>
+                )}
+              </div>
+              {!venue && (
+                <label>
+                  Sort demo venues
+                  <select className={field} name="sort" defaultValue={sort}>
+                    <option value="">Recommended</option>
+                    <option value="price_asc">Price: Low to high</option>
+                    <option value="price_desc">Price: High to low</option>
+                    <option value="name">Name: A–Z</option>
+                  </select>
+                </label>
+              )}
+              <button className={button + " min-h-11"}>{venue ? "Show times" : "Apply filters"}</button>
+            </form>
+          </details>
 
           <form
             key={browse({ ...filters, venue })}
             action="/venues"
-            className="mt-5 grid items-end gap-3 text-xs font-bold uppercase tracking-wider text-slate-200 sm:grid-cols-2 lg:grid-cols-6"
+            className="mt-5 hidden items-end gap-3 text-xs font-bold uppercase tracking-wider text-slate-200 md:grid md:grid-cols-3 lg:grid-cols-6"
           >
             {venue && <input type="hidden" name="venue" value={venue} />}
             <label className="lg:col-span-2">

@@ -3,15 +3,67 @@
 import { useState } from "react";
 import { directions, rankDirectory, type DirectoryVenue, type Point } from "../lib/availability/proximity";
 
-const sportAccent: Record<string, string> = {
-  Padel: "bg-[#18549c]",
-  Futsal: "bg-[#166658]",
-  "Indoor Cricket": "bg-[#0f766e]",
-  Badminton: "bg-[#60449e]",
-  "Table tennis": "bg-[#ae462b]",
-  Squash: "bg-[#b45309]",
-  Basketball: "bg-[#1d4ed8]",
+const sportTheme: Record<string, { bg: string; stroke: string; badge: string }> = {
+  Padel: { bg: "bg-[#154580]", stroke: "#BCEB52", badge: "PADEL COURT" },
+  Futsal: { bg: "bg-[#13564a]", stroke: "#BCEB52", badge: "FUTSAL ARENA" },
+  "Indoor Cricket": { bg: "bg-[#0e5a54]", stroke: "#BCEB52", badge: "INDOOR TURF" },
+  Badminton: { bg: "bg-[#4d3582]", stroke: "#BCEB52", badge: "BADMINTON" },
+  "Table tennis": { bg: "bg-[#8d3822]", stroke: "#BCEB52", badge: "TABLE TENNIS" },
+  Squash: { bg: "bg-[#92400e]", stroke: "#BCEB52", badge: "SQUASH COURT" },
+  Basketball: { bg: "bg-[#1e3a8a]", stroke: "#BCEB52", badge: "INDOOR COURT" },
 };
+
+function SportCourtGraphic({ sport }: { sport: string }) {
+  const theme = sportTheme[sport] ?? { bg: "bg-navy", stroke: "#BCEB52", badge: sport.toUpperCase() };
+  return (
+    <div className={`relative flex h-16 items-end justify-between overflow-hidden px-4 py-2.5 text-white ${theme.bg}`}>
+      <svg
+        viewBox="0 0 320 72"
+        className="pointer-events-none absolute inset-0 h-full w-full opacity-25"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        {sport === "Indoor Cricket" ? (
+          <>
+            <rect x="70" y="10" width="180" height="52" fill="none" stroke="white" strokeWidth="1.5" />
+            <line x1="100" y1="10" x2="100" y2="62" stroke={theme.stroke} strokeWidth="2" />
+            <line x1="220" y1="10" x2="220" y2="62" stroke={theme.stroke} strokeWidth="2" />
+            <circle cx="160" cy="36" r="24" fill="none" stroke="white" strokeWidth="1" strokeDasharray="4 4" />
+          </>
+        ) : sport === "Futsal" ? (
+          <>
+            <rect x="14" y="8" width="292" height="56" fill="none" stroke="white" strokeWidth="1.5" />
+            <line x1="160" y1="8" x2="160" y2="64" stroke="white" strokeWidth="1.5" />
+            <circle cx="160" cy="36" r="16" fill="none" stroke={theme.stroke} strokeWidth="2" />
+            <path d="M14 20h28v32H14M306 20h-28v32h28" fill="none" stroke="white" strokeWidth="1.5" />
+          </>
+        ) : sport === "Badminton" ? (
+          <>
+            <rect x="24" y="10" width="272" height="52" fill="none" stroke="white" strokeWidth="1.5" />
+            <line x1="160" y1="10" x2="160" y2="62" stroke={theme.stroke} strokeWidth="2.2" strokeDasharray="3 3" />
+            <line x1="24" y1="36" x2="296" y2="36" stroke="white" strokeWidth="1" />
+            <line x1="68" y1="10" x2="68" y2="62" stroke="white" strokeWidth="1" />
+            <line x1="252" y1="10" x2="252" y2="62" stroke="white" strokeWidth="1" />
+          </>
+        ) : (
+          <>
+            <rect x="18" y="8" width="284" height="56" fill="none" stroke="white" strokeWidth="1.5" />
+            <line x1="160" y1="8" x2="160" y2="64" stroke={theme.stroke} strokeWidth="2.2" />
+            <line x1="88" y1="8" x2="88" y2="64" stroke="white" strokeWidth="1.2" />
+            <line x1="232" y1="8" x2="232" y2="64" stroke="white" strokeWidth="1.2" />
+            <line x1="88" y1="36" x2="232" y2="36" stroke="white" strokeWidth="1.2" />
+          </>
+        )}
+      </svg>
+      <span className="relative z-10 rounded-full bg-navy/55 px-2.5 py-0.5 text-[10px] font-bold tracking-[0.14em] text-lime backdrop-blur-sm">
+        {theme.badge}
+      </span>
+      <span className="relative z-10 text-[10px] font-bold uppercase tracking-[0.14em] text-white/80">
+        Directory
+      </span>
+    </div>
+  );
+}
 
 export function DirectoryCards({
   venues,
@@ -123,26 +175,21 @@ export function DirectoryCards({
         <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {rows.map((v) => {
             const leadSport = v.sports[0] ?? "Padel";
-            const accent = sportAccent[leadSport] ?? "bg-navy";
             return (
               <li
                 key={v.slug}
                 className="flex flex-col justify-between overflow-hidden rounded-2xl border border-navy/10 bg-white transition-colors hover:border-navy/40 motion-reduce:transition-none"
               >
                 <div>
-                  <div className={`h-1.5 w-full ${accent}`} aria-hidden="true" />
+                  <SportCourtGraphic sport={leadSport} />
                   <div className="p-5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="rounded-full bg-ice px-2.5 py-1 text-[11px] font-bold text-slate-700">
                         {v.area}
                       </span>
-                      {v.distance !== null ? (
+                      {v.distance !== null && (
                         <span className="rounded-full bg-lime/50 px-2.5 py-1 text-[11px] font-bold text-navy tabular-nums">
                           ~{v.distance.toFixed(1)} km
-                        </span>
-                      ) : (
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                          Directory
                         </span>
                       )}
                     </div>

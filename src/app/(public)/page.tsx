@@ -105,13 +105,31 @@ export default async function Home() {
           </div>
         </header>
 
-        <main className="space-y-16 pb-16">
-          {/* HERO — Concept A × C ("The Arena × Find Your Game") */}
+        <main className="space-y-12 pb-28 sm:space-y-16 md:pb-16">
+          {/* HERO — Editorial Arena Photography + Integrated Marketplace Search */}
           <section
             id="home"
             aria-labelledby="headline"
-            className="relative isolate overflow-hidden rounded-[28px] bg-navy px-6 py-10 text-white sm:px-10 sm:py-14 lg:px-14 lg:py-16"
+            className="relative isolate overflow-hidden rounded-[28px] bg-navy text-white"
           >
+            {/* Mobile-first unobstructed sports photography banner */}
+            <div className="relative h-44 w-full sm:hidden">
+              <Image
+                src="/padel.webp"
+                alt="Representative indoor padel arena, not a specific listed venue"
+                fill
+                priority
+                fetchPriority="high"
+                sizes="100vw"
+                className="object-cover object-[70%_25%]"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-t from-[#101B2D] via-[#101B2D]/20 to-transparent"
+              />
+            </div>
+
+            {/* Desktop editorial full-bleed photography with directional left scrim leaving athlete bright */}
             <Image
               src="/padel.webp"
               alt="Representative indoor padel arena, not a specific listed venue"
@@ -119,39 +137,35 @@ export default async function Home() {
               priority
               fetchPriority="high"
               sizes="(max-width: 768px) 100vw, 1280px"
-              className="-z-20 object-cover object-right opacity-80"
+              className="-z-20 hidden object-cover object-[80%_22%] sm:block"
             />
             <div
               aria-hidden="true"
-              className="absolute inset-0 -z-10 bg-gradient-to-r from-[#101B2D] via-[#101B2D]/90 to-[#101B2D]/35"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 -z-10 opacity-15"
+              className="absolute inset-0 -z-10 hidden sm:block"
               style={{
-                backgroundImage:
-                  "linear-gradient(to right, rgba(188,235,82,0.35) 1px, transparent 1px), linear-gradient(to bottom, rgba(188,235,82,0.35) 1px, transparent 1px)",
-                backgroundSize: "64px 64px",
+                background:
+                  "linear-gradient(96deg, #101B2D 0%, rgba(16,27,45,0.95) 32%, rgba(16,27,45,0.68) 52%, rgba(16,27,45,0.12) 78%, rgba(16,27,45,0.04) 100%)",
               }}
             />
 
-            <div className="max-w-3xl">
-              <p className="inline-flex items-center gap-2.5 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-lime">
-                <span className="h-2 w-2 rounded-full bg-lime" aria-hidden="true" />
-                Lahore indoor sports marketplace
-              </p>
+            <div className="px-5 pb-7 pt-3 sm:px-10 sm:py-14 lg:px-14 lg:py-16">
+              <div className="max-w-2xl">
+                <p className="inline-flex items-center gap-2.5 rounded-full border border-white/15 bg-navy/70 px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-lime backdrop-blur-sm">
+                  <span className="h-2 w-2 rounded-full bg-lime" aria-hidden="true" />
+                  Lahore indoor sports marketplace
+                </p>
 
-              <h1
-                id="headline"
-                className="mt-5 font-display text-4xl font-bold leading-[1.02] tracking-tight sm:text-6xl lg:text-[68px]"
-              >
-                Your city. Your sport. <span className="text-lime">Your slot.</span>
-              </h1>
+                <h1
+                  id="headline"
+                  className="mt-4 font-display text-4xl font-bold leading-[1.02] tracking-tight sm:mt-5 sm:text-6xl lg:text-[68px]"
+                >
+                  Your city. Your sport. <span className="text-lime">Your slot.</span>
+                </h1>
 
-              <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-200 sm:text-lg">
-                Discover indoor sports venues across Lahore, compare open court prices, and get your whole team playing without endless calls.
-              </p>
-            </div>
+                <p className="mt-3.5 max-w-lg text-base leading-relaxed text-slate-100 sm:mt-4 sm:text-lg">
+                  Discover indoor sports venues across Lahore, compare open court prices, and get your whole team playing without endless calls.
+                </p>
+              </div>
 
             {/* Immediately visible, functional marketplace search bar */}
             <form
@@ -221,6 +235,7 @@ export default async function Home() {
                 Compare open slots by time
               </Link>
               <span className="text-xs text-slate-300">Representative sports imagery; not a real venue photo.</span>
+            </div>
             </div>
           </section>
 

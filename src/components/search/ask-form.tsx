@@ -135,7 +135,18 @@ export default function AskForm({ initialHistory, romanFirst, venues }: { initia
         </form>
       )}
       <section dir={dir} aria-live="polite" className="space-y-4">
-        {busy && <p role="status" className="text-center text-sm font-bold">Checking your team’s times and open courts…</p>}
+        {busy && (
+          <div role="status" className="rounded-3xl border border-navy/15 bg-white p-5 shadow-sm">
+            <div className="flex items-center gap-3">
+              <span className="inline-flex h-3 w-3 animate-pulse rounded-full bg-lime ring-4 ring-lime/30 motion-reduce:animate-none" aria-hidden="true" />
+              <p className="text-sm font-bold text-navy">Checking your team’s overlapping windows against live PostgreSQL courts…</p>
+            </div>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <div className="h-16 animate-pulse rounded-2xl bg-ice motion-reduce:animate-none" />
+              <div className="h-16 animate-pulse rounded-2xl bg-ice motion-reduce:animate-none" />
+            </div>
+          </div>
+        )}
         {problem && (
           <div role="alert" className={panel}>
             <p className="mb-3 font-bold">{t(problem.message,problem.kind==="limit"?"Aaj ki talash ki had poori ho gayi.":"Talash mukammal nahi hui. Dobara koshish karein ya khud dhoondhein.",problem.kind==="limit"?"آج کی تلاش کی حد پوری ہو گئی۔":"تلاش مکمل نہیں ہوئی۔ دوبارہ کوشش کریں یا خود تلاش کریں۔")}</p>
