@@ -97,8 +97,10 @@ export default function Notice({ code, booking }: { code?: string; booking?: Boo
               <p className="mt-0.5 font-display text-xl font-bold tabular-nums text-navy">
                 {price(booking.quote_pkr)}
               </p>
-              <p className="text-[11px] text-slate-500">
-                {isInstant ? "Payment is made at the venue" : "Pay at venue after approval"}
+              <p className="text-[11px] text-slate-600">
+                {isInstant
+                  ? "Simulated demo reservation — no actual payment is required."
+                  : "Pay at venue after approval (simulated demo)"}
               </p>
               {isInstant && (
                 <div className="mt-2">
