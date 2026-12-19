@@ -43,6 +43,10 @@ async function change(form: FormData) {
   const { supabase } = await requireAccount("account", "/admin");
   const access = await supabase.rpc("is_platform_admin");
   if (access.error || access.data !== true) redirect("/account?access=review");
+  const aal = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (!aal.error && aal.data?.nextLevel === "aal2" && aal.data?.currentLevel !== "aal2") {
+    redirect("/admin");
+  }
 
   const get = (key: string) => String(form.get(key) ?? "").trim().replace(/\s+/g, " ");
   const operation = get("operation");

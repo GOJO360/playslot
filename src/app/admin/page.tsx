@@ -4,6 +4,7 @@ import Platform from "./platform";
 import { requireAccount } from "../../lib/auth/access";
 import { field, panel, primary } from "../../components/calendar";
 import { uuid } from "../../lib/bookings/links";
+import { MfaVerifyForm } from "../../components/dashboard/mfa-card";
 
 export const metadata = { title: "Administration | PlaySlot" };
 
@@ -67,16 +68,20 @@ function adminHref(filter: QueueFilter, page: number, notice?: string) {
   return qs ? "/admin?" + qs : "/admin";
 }
 
-async function reviewer() {
+async function reviewer({ requireAal2 = false } = {}) {
   const { supabase } = await requireAccount("account", "/admin");
   const access = await supabase.rpc("can_review");
   if (access.error || access.data !== true) redirect("/account?access=review");
-  return supabase;
+  const aal = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  const needsMfaStepUp = !aal.error && aal.data?.nextLevel === "aal2" && aal.data?.currentLevel !== "aal2";
+  if (requireAal2 && needsMfaStepUp) redirect("/admin");
+  const mfaEnrolled = !aal.error && aal.data?.nextLevel === "aal2";
+  return { supabase, needsMfaStepUp, mfaEnrolled };
 }
 
 async function decide(form: FormData) {
   "use server";
-  const db = await reviewer();
+  const { supabase: db } = await reviewer({ requireAal2: true });
   const application = String(form.get("id") ?? "");
   const outcome = String(form.get("outcome") ?? "");
   const reason = String(form.get("reason") ?? "").trim().replace(/\s+/g, " ");
@@ -157,7 +162,24 @@ export default async function Admin({
 }: {
   searchParams: Promise<{ notice?: string; change?: string; page?: string; status?: string }>;
 }) {
-  const db = await reviewer();
+  const { supabase: db, needsMfaStepUp, mfaEnrolled } = await reviewer();
+  if (needsMfaStepUp) {
+    return (
+      <main className="mx-auto max-w-md space-y-5 px-4 py-12 text-navy">
+        <Link href="/account" prefetch={false} className="inline-flex min-h-11 items-center text-sm font-bold underline underline-offset-4">
+          ← My account
+        </Link>
+        <section className={panel + " space-y-4"}>
+          <p className="text-xs font-bold uppercase tracking-widest text-slate-600">Two-factor verification required</p>
+          <h1 className="text-2xl font-bold">Verify your 2FA code</h1>
+          <p className="text-sm text-slate-600">
+            Enter the 6-digit code from your authenticator app to unlock PlaySlot administration for this session.
+          </p>
+          <MfaVerifyForm returnTo="/admin" />
+        </section>
+      </main>
+    );
+  }
   const params = await searchParams;
   const filter = safeFilter(params.status);
   const page = safePage(params.page);
@@ -200,8 +222,16 @@ export default async function Admin({
           Never collect CNICs or send personal documents to an AI model. Do not contact businesses without explicit approval.
         </p>
         <p className="mt-3 rounded-2xl border border-white/15 bg-white/10 px-4 py-2.5 text-xs leading-relaxed text-ice">
-          Security notice: Enable multi-factor authentication (MFA) on every admin and reviewer account before broad rollout.
-          Super Admin privileges are granted or revoked by operators in SQL Editor only.
+          {mfaEnrolled ? (
+            <span>2FA status: Active (AAL2 verified for this session). Super Admin privileges are granted or revoked in SQL Editor only.</span>
+          ) : (
+            <span className="flex flex-wrap items-center justify-between gap-2">
+              <span>2FA is not enabled on your admin account yet. Enable an authenticator app to protect /admin.</span>
+              <Link href="/account#mfa" prefetch={false} className="rounded-full bg-lime px-3 py-1 font-bold text-navy hover:bg-white">
+                Set up 2FA →
+              </Link>
+            </span>
+          )}
         </p>
       </header>
 

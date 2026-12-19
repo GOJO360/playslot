@@ -5,6 +5,7 @@ import { upcoming } from "../../../lib/bookings/history";
 import { panel, primary } from "../../../components/calendar";
 import { Dashboard, LoadError } from "../../../components/dashboard/frame";
 import ProfileForm from "../../../components/dashboard/profile-form";
+import MfaCard from "../../../components/dashboard/mfa-card";
 
 export const metadata = { title: "My account | PlaySlot" };
 
@@ -56,16 +57,21 @@ export default async function AccountPage({ searchParams }: {
   searchParams: Promise<{ access?: string; error?: string }>;
 }) {
   const { user, supabase, venues } = await requireAccount("account");
-  const [params, profile, confirmed, pending, reviewer, platformAdmin] = await Promise.all([
+  const [params, profile, confirmed, pending, reviewer, platformAdmin, aalRes, factorsRes] = await Promise.all([
     searchParams,
     supabase.from("profiles").select("display_name, ask_language, created_at").eq("id", user.id).single(),
     upcoming(supabase, "confirmed"), upcoming(supabase, "pending"),
     supabase.rpc("can_review"),
     supabase.rpc("is_platform_admin"),
+    supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
+    supabase.auth.mfa.listFactors(),
   ]);
   const manager = venues.length > 0;
   const isSuperAdmin = !platformAdmin.error && platformAdmin.data === true;
   const isReviewer = !reviewer.error && reviewer.data === true;
+  const totpFactorId = !factorsRes.error ? (factorsRes.data?.totp[0]?.id ?? null) : null;
+  const currentAal = !aalRes.error ? (aalRes.data?.currentLevel ?? null) : null;
+  const nextAal = !aalRes.error ? (aalRes.data?.nextLevel ?? null) : null;
   const name = profile.data?.display_name;
   const empty = confirmed?.count === 0 && pending?.count === 0;
 
@@ -102,6 +108,12 @@ export default async function AccountPage({ searchParams }: {
           {profile.data ? (
             <>
               <ProfileForm name={name ?? ""} language={profile.data.ask_language} />
+              <MfaCard
+                factorId={totpFactorId}
+                currentLevel={currentAal}
+                nextLevel={nextAal}
+                isStaff={isSuperAdmin || isReviewer}
+              />
               <div className="mt-6 border-t pt-4 text-sm leading-relaxed text-slate-600">
                 <p className="break-all font-bold text-navy">{user.email}</p>
                 <p>{manager ? "Player and venue manager" : "Player"} · Member since {new Date(profile.data.created_at)
