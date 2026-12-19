@@ -2,9 +2,9 @@ name: PlaySlot CI
 
 on:
   push:
-    branches: ["main", "phase2/arena-upgrade"]
+    branches: ["main", "phase2/arena-upgrade", "feature/instant-booking"]
   pull_request:
-    branches: ["main", "phase2/arena-upgrade"]
+    branches: ["main", "phase2/arena-upgrade", "feature/instant-booking"]
 
 jobs:
   verify:

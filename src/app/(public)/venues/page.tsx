@@ -5,6 +5,7 @@ import { directory } from "../../../lib/availability/directory";
 import { browseUrl, sameSport, sports as allSports } from "../../../lib/availability/proximity";
 import ArenaBooking from "../../../components/booking/arena-booking";
 import { DirectoryCards } from "../../../components/directory";
+import { VenueCompareBar } from "../../../components/venue-compare";
 import { catalogue, type Listing } from "../../../lib/availability/browse";
 import { clock, price, today, validDay, dayOffset } from "../../../lib/availability/time";
 
@@ -87,8 +88,8 @@ function VenueCard({ courts, href }: { courts: Listing[]; href: string }) {
               <p className="text-xs font-bold text-slate-600">
                 {first.area} · {unique(courts.map((c) => c.sport)).join(" / ")}
               </p>
-              <span className="rounded-full bg-lime/45 px-2.5 py-0.5 text-[11px] font-bold text-navy">
-                Demo live slots
+              <span className="rounded-full bg-volt/85 px-2.5 py-0.5 text-[11px] font-extrabold text-obsidian">
+                Demo · Instant Booking
               </span>
             </div>
             <h2 className="mt-1.5 break-words font-display text-xl font-bold tracking-tight">{first.venue_name}</h2>
@@ -189,7 +190,23 @@ export default async function Venues({ searchParams }: { searchParams: Promise<F
             </div>
           </nav>
 
-          {!listings ? (
+          {!venue && grouped.length > 0 && (
+          <div className="mb-5">
+            <VenueCompareBar
+              items={grouped.map(([ref, courts]) => ({
+                id: ref,
+                name: courts[0].venue_name,
+                area: courts[0].area,
+                sports: unique(courts.map((c) => c.sport)).join(" / "),
+                priceLabel: `From ${price(Math.min(...courts.map((c) => c.price_pkr)))} / 30m`,
+                kind: "Demo",
+                href: browse({ ...filters, venue: ref }),
+              }))}
+            />
+          </div>
+        )}
+
+        {!listings ? (
             <p role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm font-semibold text-rose-950">
               Couldn&apos;t load venue availability.{" "}
               <a className="underline" href={browse({ ...filters, venue })}>
@@ -423,6 +440,22 @@ export default async function Venues({ searchParams }: { searchParams: Promise<F
             List your venue
           </Link>
         </p>
+
+        {!venue && grouped.length > 0 && (
+          <div className="mb-5">
+            <VenueCompareBar
+              items={grouped.map(([ref, courts]) => ({
+                id: ref,
+                name: courts[0].venue_name,
+                area: courts[0].area,
+                sports: unique(courts.map((c) => c.sport)).join(" / "),
+                priceLabel: `From ${price(Math.min(...courts.map((c) => c.price_pkr)))} / 30m`,
+                kind: "Demo",
+                href: browse({ ...filters, venue: ref }),
+              }))}
+            />
+          </div>
+        )}
 
         {!listings ? (
           <p role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm font-semibold text-rose-950">
